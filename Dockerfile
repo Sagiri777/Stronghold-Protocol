@@ -54,6 +54,7 @@ ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     SP_PLUGIN_RESOURCES=/app/plugin-resources
 WORKDIR /app
+COPY CHANGELOG.md ./CHANGELOG.md
 COPY --from=deps /app/package.json ./package.json
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=build /app/shared ./shared
