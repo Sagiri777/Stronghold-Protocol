@@ -1,0 +1,31 @@
+services:
+  game:
+    image: ${STRONGHOLD_IMAGE:-stronghold-protocol:0.4.0-hardened}
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    pids_limit: 128
+    ports:
+      - "127.0.0.1:3102:3000"
+    environment:
+      TRUST_PROXY: "0"
+      SP_STUDIO: "off"
+      SP_PLUGIN_SCRIPTS: "off"
+      SP_MAX_CONNECTIONS: "32"
+      SP_MAX_ROOMS: "4"
+      SP_MAX_VERSION_HOSTS: "2"
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+      - /app/.cache:size=32m,mode=0700,uid=1000,gid=1000
+    volumes:
+      - ${STRONGHOLD_ASSETS_DIR:?set STRONGHOLD_ASSETS_DIR}/public/assets:/app/public/assets:ro
+      - ${STRONGHOLD_ASSETS_DIR:?set STRONGHOLD_ASSETS_DIR}/public/fonts:/app/public/fonts:ro
+      - ${STRONGHOLD_ASSETS_DIR:?set STRONGHOLD_ASSETS_DIR}/data/local-assets.json:/app/data/local-assets.json:ro
+      - ${STRONGHOLD_ASSETS_DIR:?set STRONGHOLD_ASSETS_DIR}/data/local-fx.json:/app/data/local-fx.json:ro
+    logging:
+      options:
+        max-size: "5m"
+        max-file: "2"

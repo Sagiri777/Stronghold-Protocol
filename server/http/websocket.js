@@ -3,7 +3,7 @@
 //   * session wiring: SessionRegistry (reconnect tokens) → Lobby (rooms, server/lobby.js) → Network (the socket
 //     protocol, server/net.js), built from the startServer() options (config.js decides which go where);
 //   * WebSocket (ws) at /ws, maxPayload 64 KB, permessage-deflate (WS_DEFLATE) → Network.handleConnection. Refused at
-//     the upgrade: any other path 404; per-network socket limit for internet clients (maxConnectionsPerAddr, see net.js
+//     the upgrade: any other path 404; mismatched browser Origin 403; per-network socket limit (see net.js
 //     clientAddress; local/LAN peers are exempt) 429; server full (maxConnections) or shutting down 503.
 
 import { WebSocketServer } from 'ws';
@@ -124,6 +124,17 @@ function applySendThreshold(ws) {
   };
 }
 
+/** Browser origins must match the requested host and port. Native clients may omit Origin. */
+export function isWebSocketOriginAllowed({ origin, host }) {
+  if (origin === undefined) return true;
+  if (typeof origin !== 'string' || typeof host !== 'string') return false;
+  const url = URL.parse(origin);
+  if (!url || !['http:', 'https:'].includes(url.protocol) || url.origin !== origin) return false;
+  const target = URL.parse(`${url.protocol}//${host}`);
+  return !!target && !target.username && !target.password && target.pathname === '/' && !target.search && !target.hash
+    && target.origin === url.origin;
+}
+
 /**
  * Serve the WebSocket endpoint /ws on `server` (its 'upgrade' event).
  * @param {import('node:http').Server} server
@@ -146,6 +157,7 @@ export function attachWebSocket(server, { network, log, traffic = null }) {
       try { socket.end(`HTTP/1.1 ${status} ${text}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`); } catch { socket.destroy(); }
     };
     if (!parts || parts.rawPath !== '/ws') { reject(404, 'Not Found'); return; }
+    if (!isWebSocketOriginAllowed(req.headers)) { reject(403, 'Forbidden'); return; }
     const refused = network.admission(req);
     if (refused === 'per-address') { reject(429, 'Too Many Requests'); return; }
     if (refused) { reject(503, 'Service Unavailable'); return; }
