@@ -1,0 +1,63 @@
+.qq-login {
+  color-scheme: dark;
+  background: #181c1a;
+  color: #f7f5ed;
+  margin: 0;
+  min-block-size: 100dvh;
+  display: grid;
+  align-items: center;
+  font: 1rem/1.6 system-ui, sans-serif;
+}
+.qq-login main { inline-size: min(26rem, 100% - 2.5rem); margin: 3rem auto; }
+.qq-tag { color: #b3ded0; font-size: .85rem; font-weight: 700; }
+.qq-login h1 { margin: 0 0 1.25rem; font-size: 2.4rem; }
+.qq-login h2 { font-size: 1.2rem; }
+.qq-login form, .qq-invite form { display: grid; gap: .6em; }
+.qq-login input, .qq-login button, .qq-invite input, .qq-invite button {
+  font: inherit; color: inherit; min-block-size: 3em; box-sizing: border-box;
+  background: #282f2b; border: 1px solid #84948b; border-radius: 4px; padding: .4em .7em;
+}
+.qq-login button, .qq-invite button { cursor: pointer; }
+.qq-login button[type=submit], .qq-invite button[type=submit] { background: #abd7c8; color: #10251d; font-weight: 700; }
+.qq-login button:disabled, .qq-invite button:disabled { opacity: .55; cursor: wait; }
+.qq-login :focus-visible, .qq-invite :focus-visible { outline: 2px solid #ecc391; outline-offset: 3px; }
+.qq-login code, .qq-invite code { overflow-wrap: anywhere; color: #ecc391; }
+.qq-game-action.btn {
+  height: auto;
+  min-block-size: 32px;
+  padding: .45em .85em;
+  font-size: 14px;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+.qq-game-action.btn:focus-visible { outline: 2px solid var(--mint-400); }
+.qq-player-action { align-self: flex-start; }
+.qq-invite-action { flex: none; }
+@media (pointer: coarse) {
+  .qq-player-action.btn { min-block-size: 40px; }
+  .qq-invite-action.btn { min-block-size: 44px; }
+}
+
+/* The game's root rem scales with the stage, so the dialog uses its own type scale. */
+.qq-invite {
+  color-scheme: dark;
+  background: var(--bg-0, #1d2421);
+  color: var(--text-hi, #f7f5ed);
+  font: 16px/1.5 var(--font-cjk, system-ui), sans-serif;
+  inline-size: min(24em, calc(100% - 2em));
+  max-block-size: calc(100% - 2em);
+  padding: 1em;
+  border: 1px solid var(--line-2, #84948b);
+  border-block-start: 2px solid var(--mint-500, #abd7c8);
+  border-radius: 0;
+}
+.qq-invite[open] { display: grid; gap: .75em; }
+.qq-invite h1 { font-size: 1.2em; }
+.qq-own-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5em; }
+.qq-invite button, .qq-invite input { min-block-size: 2.25em; }
+.qq-invite input { min-inline-size: 0; }
+.qq-invite code { user-select: text; }
+.qq-invite:modal, .qq-invite::backdrop { overscroll-behavior: contain; }
+.qq-invite::backdrop { background: #101713d9; overflow: hidden; }
+.qq-invite output { display: block; min-block-size: 1.5em; }
+.qq-invite [hidden] { display: none; }

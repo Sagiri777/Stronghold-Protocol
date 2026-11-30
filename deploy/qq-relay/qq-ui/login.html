@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>卫戍协议 · QQ 群验证</title>
+  <link rel="stylesheet" href="/_qq/ui.css">
+  <script src="/_qq/ui.js" defer></script>
+</head>
+<body class="qq-login">
+  <main>
+    <p class="qq-tag">STRONGHOLD PROTOCOL</p>
+    <h1>卫戍协议</h1>
+    <form id="qq-login" method="post" action="/_qq/start">
+      <label for="qq-name">游戏昵称</label>
+      <input id="qq-name" name="name" type="text" autocomplete="nickname" required maxlength="12">
+      <button type="submit">验证 QQ 身份</button>
+    </form>
+    <p>{{QQ_GROUP}}</p>
+    <section id="qq-check" hidden aria-labelledby="qq-check-title">
+      <h2 id="qq-check-title" tabindex="-1">在群里 @机器人 发送</h2>
+      <p><code id="qq-command"></code></p>
+      <button type="button" id="qq-copy">复制验证指令</button>
+    </section>
+    <p id="qq-status" role="status"></p>
+    <noscript>请启用 JavaScript 完成 QQ 群验证。</noscript>
+  </main>
+</body>
+</html>

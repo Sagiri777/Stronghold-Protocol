@@ -1,0 +1,6 @@
+{
+  "name": "stronghold-public-relay",
+  "private": true,
+  "type": "module",
+  "dependencies": { "ws": "8.23.1" }
+}
