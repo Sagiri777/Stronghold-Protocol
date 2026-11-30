@@ -23,3 +23,5 @@ ssh -NT -o ExitOnForwardFailure=yes -L 127.0.0.1:3102:127.0.0.1:3102 '<服务器
 打开 `http://localhost:3102/` 输入博士代号。可以单人游玩，或建立同盟并将同盟密钥交给可访问服务器的队友。`/healthz` 用于检查服务状态。停止、重启或更新容器前，先结束正在进行的游戏；房间和对局状态保存在进程内存中。
 
 此配置关闭插件工作台和插件脚本，使用非 root 容器用户及只读素材。通过上游 Dockerfile 构建的发行镜像不会启用外部 AI。
+
+需要让授权玩家直接从私网 HTTPS 打开网页时，可配置[共用中转](qq-relay/README.md)；[AstrBot 插件](astrbot/README.md)负责 QQ 群验证和联机邀请。

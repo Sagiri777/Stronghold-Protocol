@@ -1,0 +1,9 @@
+name: astrbot_plugin_stronghold_links
+display_name: 卫戍协议联机入口
+desc: 在已绑定的 QQ 群内回复卫戍协议新手教程和游戏入口。
+version: 1.1.4
+author: chino
+astrbot_version: ">=4.28.2,<5"
+support_platforms:
+  - qq_official
+  - qq_official_webhook
