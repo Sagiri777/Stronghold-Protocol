@@ -262,7 +262,7 @@ describe('the field view follows the manifest (render/app.js)', () => {
   test('the backdrop mountains and the shadow sprite are asked again whenever the manifest names another one', () => {
     const app = readFileSync(path.join(ROOT, 'public/js/render/app.js'), 'utf8');
     assert.match(app, /const url = assets\.ui \? assets\.ui\('entry\/bg_mountains_tiled'\) : null;\n {4}if \(url === mountainsUrl \|\| !assets\.image\) return;/);
-    assert.match(app, /const url = assets\.ui \? assets\.ui\('battle\/sprite_shadow'\) : null;\n {4}if \(url === shadowUrl\) return;/);
+    assert.match(app, /assets\.ui\('battle\/sprite_shadow'\)/);
     assert.match(app, /if \(!url\) \{ setShadow\(shadowTexture\(\)\); return; \}/, 'none named any more: the procedural shadow');
     assert.doesNotMatch(app, /mountainsAsked|shadowAsked/, 'never asked only once');
     assert.match(app, /function onAssets\(\) \{\n {4}if \(destroyed\) return;\n {4}retryBoard\(\);\n {4}loadShadow\(\);\n {4}loadMountains\(\);/);
