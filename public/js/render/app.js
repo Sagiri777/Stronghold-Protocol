@@ -1967,7 +1967,7 @@ export async function createFieldView(host, options = {}) {
   // (frame + slot) % interval === 0, so a frame refreshes ⌊n/k⌋ or ⌈n/k⌉ of n units. Random per-unit phases left the
   // busiest frame 20–66% above that (16–48 units, intervals 2–6) and set the frame-time peaks of a crowded battle.
   let impSlot = 0;
-  let vp = { width: s0.width, height: s0.height };   // viewport (CSS px) of this frame: unit culling
+  const vp = { ...s0 };   // viewport (CSS px) for unit culling, updated by resize()
   let culledCount = 0;
   // Adaptive load level 0–3: a device that cannot hold the frame rate with the current work switches crowds to
   // impostors earlier and animates small / far units at a lower rate (units.js); it steps back after a calm spell.
@@ -2025,9 +2025,12 @@ export async function createFieldView(host, options = {}) {
     if (dtRaw < 0.25) frameMs = frameMs * 0.9 + dtRaw * 1000 * 0.1;
     fps = 1000 / Math.max(1, frameMs);
     adaptLoad(dtRaw);
-    vp.width = Math.max(1, host.clientWidth || 1); vp.height = Math.max(1, host.clientHeight || 1);
     clock += dt;
     if ((globalThis.devicePixelRatio || 1) !== lastDpr) { lastDpr = globalThis.devicePixelRatio || 1; resize(); }
+    else if (!ro) {
+      const sz = size();
+      if (sz.width !== vp.width || sz.height !== vp.height) resize();
+    }
     try {
       const flying = !!camTo;
       stepCamera(now);
@@ -2107,6 +2110,8 @@ export async function createFieldView(host, options = {}) {
   function resize() {
     if (destroyed) return;
     const sz = size();
+    vp.width = sz.width;
+    vp.height = sz.height;
     const res = dpr();
     if (app.renderer.resolution !== res) app.renderer.resolution = res;
     app.renderer.resize(sz.width, sz.height);
@@ -2312,7 +2317,6 @@ export async function createFieldView(host, options = {}) {
       try { offAssets?.(); } catch { /* ignore */ }
       globalThis.document?.removeEventListener?.('visibilitychange', onVisible);
       removeInput();
-      offShadow?.();
       signal?.removeEventListener('abort', onAbort);
       app.ticker.remove(frame);
       app.ticker.remove(preRender);

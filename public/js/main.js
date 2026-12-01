@@ -405,18 +405,6 @@ function VoteOverOverlays() {
 
 // ---- boot -----------------------------------------------------------------------------------------
 
-async function waitForFonts(ms) {
-  const fonts = document.fonts;
-  if (!fonts || typeof fonts.load !== 'function') return;
-  const loads = [
-    fonts.load('900 1em "Noto Sans SC"', '卫戍协议盟约'), // i18n-ignore (font sample)
-    fonts.load('700 1em "Noto Sans SC"', '开始'), // i18n-ignore (font sample)
-    fonts.load('700 1em Bender', '0123456789'),
-    fonts.load('700 1em Rajdhani', '0123456789'),
-  ].map((p) => p.catch(() => null));
-  await Promise.race([Promise.all(loads), new Promise((r) => setTimeout(r, ms))]);
-}
-
 function installGlobalErrorHandlers() {
   window.addEventListener('unhandledrejection', (ev) => {
     const err = ev.reason;
@@ -445,7 +433,7 @@ async function boot() {
   void registerImportedAssetWorker();
   // A page restored from the back/forward cache has a dead socket and a stale token choice: start over.
   window.addEventListener('pageshow', (ev) => { if (ev.persisted) location.reload(); });
-  // Pick this tab's reconnect token (asks other live tabs; ≤150 ms) while fonts load.
+  // Pick this tab's reconnect token (asks other live tabs; ≤150 ms) while boot sets up the UI.
   const identityReady = identity.init();
 
   const pendingJoin = parseRoomParam(location.search);
@@ -500,7 +488,8 @@ async function boot() {
   });
   // the language (and its UI translations) before the first render: no Chinese flash for an English player
   const langReady = initLang().catch((err) => console.warn('[app] language setup failed', err));
-  await Promise.all([waitForFonts(1200), connectWhenReady, langReady]);
+  // CSS swaps in fonts as they arrive; slow font requests need not hold up the first screen.
+  await Promise.all([connectWhenReady, langReady]);
   const root = document.getElementById('app');
   render(html`<${App} />`, root);
 
