@@ -607,7 +607,8 @@ test('official versions (DESIGN §35.23): the cards of the version shown, the wa
   assert.match(lobbySrc, /mode, difficulty: mode === 'solo' \? shownSolo : shownCoop, \.\.\.\(testMode && asTest \? \{ test: true \} : \{\}\), \.\.\.\(versions \? \{ version \} : \{\}\),\n {4}\.\.\.\(mode === 'solo' && soloFree && soloTimed === true \? \{ soloUnlimited: true \} : \{\}\),/);
   assert.match(lobbySrc, /const shownSolo = fallbackDifficulty\(solo, difficulty\);/);
   assert.match(lobbySrc, /const pickDifficulty = \(d\) => \{ setDifficulty\(d\); savePref\('lobby\.difficulty', d\); \};/, 'the pref changes only on a pick');
-  assert.match(lobbySrc, /<\$\{VersionSwitch\} \/>\s*<\$\{ResumeMatchButton\} \/>/, 'the chip before 恢复本机对局');
+  assert.match(lobbySrc, /<\$\{VersionSwitch\} \/>\s*\$\{suite \? null : html`<\$\{ResumeMatchButton\} \/>`\}/, 'standalone: recover next to the version chip');
+  assert.match(lobbySrc, /class="suite-dock__resume"><\$\{ResumeMatchButton\} \/>/, 'suite: recover in the simulation dock');
   assert.match(lobbySrc, /data-testid="hub-version"/);
 });
 

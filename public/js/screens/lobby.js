@@ -410,7 +410,7 @@ function ProtoFit() {
  * co-op card's long/short pair, or the solo card's single line. `timeShort` replaces the phone line; absent, the phone
  * keeps points[0] (「1 名博士」).
  */
-export function HubEntry({ card, onOpen, timePoint = null, timeShort = null }) {
+export function HubEntry({ card, onOpen, timePoint = null, timeShort = null, name = card.name }) {
   const line = timePoint
     ? html`<span class="hub-entry__long">${t(card.points[0], card.pointParams)} · ${t(timePoint)}</span><span class="hub-entry__short">${timeShort ? t(timeShort) : t(card.points[0], card.pointParams)}</span>`
     : card.pointShort
@@ -422,7 +422,7 @@ export function HubEntry({ card, onOpen, timePoint = null, timeShort = null }) {
         title=${t(card.desc, card.params)}>
       <span class="hub-entry__icon" aria-hidden="true"><${Icon} name=${card.icon} /></span>
       <span class="hub-entry__en">${card.en}</span>
-      <span class="hub-entry__name">${t(card.name)}</span>
+      <span class="hub-entry__name">${t(name)}</span>
       <span class="hub-entry__corner" aria-hidden="true"></span>
     </button>
   </div>`;
@@ -849,6 +849,14 @@ export function LobbyScreen() {
 
   // the lobby wears the look of its version's season (规程: data-season="act3autochess", lobby.css)
   const season = seasonOf(version);
+  const suite = !!globalThis.window?.__SP_SUITE__;
+  const hubEntry = (c) => {
+    const timedCard = c.id === 'solo';
+    const timePoint = timedCard ? soloTimeMsgid('card', { timed: soloTimed, unlimited: soloFree }) : '';
+    const timeShort = timedCard ? soloTimeMsgid('short', { timed: soloTimed, unlimited: soloFree }) : '';
+    return html`<${HubEntry} key=${c.id} card=${c} onOpen=${openMode} timePoint=${timePoint || null} timeShort=${timeShort || null}
+      name=${suite && !timedCard ? '联合模拟' : c.name} />`;
+  };
   return html`<div class="screen lobby-screen lobby-hub" data-season=${season}>
     <${HubBackdrop} season=${season} />
     <header class="topbar">
@@ -866,7 +874,7 @@ export function LobbyScreen() {
       </div>
       <div class="topbar__right">
         <${VersionSwitch} />
-        <${ResumeMatchButton} />
+        ${suite ? null : html`<${ResumeMatchButton} />`}
       </div>
     </header>
 
@@ -874,7 +882,7 @@ export function LobbyScreen() {
       <${HubTitle} season=${season} />
       <aside class="hub-side">
         <${AchievementCard} onOpen=${() => setAchOpen(true)} />
-        <${HubTile} icon="key" label=${t('密钥加入')} en="JOIN WITH KEY" class="hub-tile--key" onClick=${() => setAllyOpen(true)} />
+        ${suite ? null : html`<${HubTile} icon="key" label=${t('密钥加入')} en="JOIN WITH KEY" class="hub-tile--key" onClick=${() => setAllyOpen(true)} />`}
         <${TipsPanel} />
       </aside>
       <aside class="hub-right">
@@ -883,12 +891,16 @@ export function LobbyScreen() {
         <${AchievementPlate} onOpen=${() => setAchOpen(true)} />
       </aside>
       <section class="hub-entries" aria-label=${t('模拟方式')}>
-        ${MODE_CARDS.map((c) => {
-          const timedCard = c.id === 'solo';
-          const timePoint = timedCard ? soloTimeMsgid('card', { timed: soloTimed, unlimited: soloFree }) : '';
-          const timeShort = timedCard ? soloTimeMsgid('short', { timed: soloTimed, unlimited: soloFree }) : '';
-          return html`<${HubEntry} key=${c.id} card=${c} onOpen=${openMode} timePoint=${timePoint || null} timeShort=${timeShort || null} />`;
-        })}
+        ${suite ? html`
+          <div class="suite-dock__resume"><${ResumeMatchButton} /></div>
+          <div class="suite-dock__modes">
+            ${hubEntry(MODE_CARDS[0])}
+            <fieldset class="suite-dock__team">
+              <legend><${Icon} name="users" />${t('同盟模拟')}</legend>
+              ${hubEntry(MODE_CARDS[1])}
+              <button type="button" class="suite-dock__join" onClick=${() => setAllyOpen(true)}><${Icon} name="key" />${t('密钥加入')}</button>
+            </fieldset>
+          </div>` : MODE_CARDS.map(hubEntry)}
       </section>
     </main>
 

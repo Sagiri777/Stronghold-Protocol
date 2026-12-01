@@ -1,0 +1,26 @@
+/* Stronghold's rectangular station plates and status colors; works with or without local client art. */
+.lobby-hub .hub-entry {
+  border-radius: 0;
+  background: #202826;
+  color: #f3f7f5;
+  box-shadow: inset 0 2px 0 #a4bcb2, 0 3px 12px #0008;
+}
+.lobby-hub .hub-entry--coop {
+  background: var(--mint-500);
+  color: #071e17;
+  box-shadow: inset 0 2px 0 var(--mint-400), 0 3px 12px #0008;
+}
+.lobby-hub .hub-entry__name { letter-spacing: 0; }
+.lobby-hub .hub-entry__corner { width: .24rem; height: .24rem; }
+.lobby-hub .hub-entry:focus-visible,
+.room-screen .rs-key button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.room-screen .rs-key {
+  border-radius: 0;
+  background: #141b19eb;
+  border-block-start: 2px solid var(--mint-500);
+}
+.room-screen .rs-foot { background: linear-gradient(0deg, #0b100fec, #0b100f00); }
+.gm__hud .gtop__frame::before,
+.gm__hud .gtop__frame::after { border-block-width: 1px; }
+.gm__hud .gtop__exit { background-color: #461c1b; border-color: #99504c; }
+.gm__hud .gm__corner .gm__gear { border-radius: 0; }
