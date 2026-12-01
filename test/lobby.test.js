@@ -980,14 +980,18 @@ describe('websocket lobby', () => {
     await expectError(viewer, request, ERR.SPECTATOR);
     await expectOk(guest, request);
     const { entry } = await host.waitFor('m.chat');
-    assert.deepEqual(entry, { id: 1, playerId: guest.id, name: 'Chat Guest', text: 'Hold left' });
+    assert.deepEqual(entry, { id: 1, playerId: guest.id, name: 'Chat Guest', text: 'Hold left', scope: 'team' });
     await expectError(guest, request, ERR.RATE);
+    await expectError(host, { ...request, scope: 'rival' }, ERR.BAD_MSG);
+    await expectOk(host, { ...request, scope: 'all', text: 'Ready' });
+    const { entry: publicEntry } = await host.waitFor('m.chat');
+    assert.deepEqual(publicEntry, { id: 2, playerId: host.id, name: 'Chat Host', text: 'Ready', scope: 'all' });
     await other.expectNone('m.chat');
     await viewer.expectNone('m.chat');
     await guest.terminate();
     const resumed = await pool.player('Chat Guest', guest.token);
     assert.equal(resumed.id, guest.id);
-    assert.deepEqual(await resumed.waitFor('m.chat'), { t: 'm.chat', channel, entries: [entry] });
+    assert.deepEqual(await resumed.waitFor('m.chat'), { t: 'm.chat', channel, entries: [entry, publicEntry] });
   });
 
   test('start flow: readiness gate → stub INFO_CHECK → end → back to LOBBY → play again', async () => {
