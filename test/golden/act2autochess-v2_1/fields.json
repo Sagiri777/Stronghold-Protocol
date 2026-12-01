@@ -1246,7 +1246,7 @@
       "total": 10,
       "unspawned": 0,
       "bossHpLeft": null,
-      "rngDraws": 14,
+      "rngDraws": 36,
       "errors": {"count":0,"kinds":[]},
       "players": {"p1":{"killed":10,"total":10,"perfect":true,"leaks":0,"leaksUncounted":1,"coins":3,"dmg":70502,"bossDmg":0,"heal":0,"deaths":1,"layerGains":{}}},
       "units": [
@@ -1254,16 +1254,16 @@
         ["p1",2,"op","chess_char_4_18_b",1,"uniequip_002_mudrok",3692.92,1,1,0,0,0,0,0,0],
         ["p1",3,"op","chess_char_6_03_b",2,"uniequip_002_yu",4070,1,20,0,0,0,0,0,0],
         ["p1",4,"op","chess_char_4_19_b",2,"uniequip_002_flamtl",2329.8,1,21,0,0,699,0,0,0],
-        ["p1",5,"op","chess_char_4_16_b",2,"uniequip_002_texas2",918.32,1,8,0,0,1361,0,0,1],
-        ["p1",6,"op","chess_char_4_20_b",2,"uniequip_002_fartth",1560.9,1,4,6,38098,0,0,12,1],
-        ["p1",7,"op","chess_char_6_01_b",2,"uniequip_002_lemuen",889.35,1,7,3,25177,0,0,6,1],
-        ["p1",8,"op","chess_char_6_02_b",2,"uniequip_002_sbell2",2126.3,1,5,1,7228,0,0,2,1]
+        ["p1",5,"op","chess_char_4_16_b",2,"uniequip_002_texas2",782.8,1,8,0,0,1497,0,0,1],
+        ["p1",6,"op","chess_char_4_20_b",2,"uniequip_002_fartth",1560.9,1,4,6,38097,0,0,12,1],
+        ["p1",7,"op","chess_char_6_01_b",2,"uniequip_002_lemuen",889.35,1,7,3,25179,0,0,6,1],
+        ["p1",8,"op","chess_char_6_02_b",2,"uniequip_002_sbell2",2126.3,1,5,1,7226,0,0,2,1]
       ],
-      "enemies": {"enemy_10028_vtswd":[1,0,0,0,0],"enemy_1158_divman":[4,4,0,8,15206],"enemy_1160_hvyslr":[3,3,0,0,34560],"enemy_1161_tidmag":[3,3,0,2052,20736]},
-      "hooks": [1,21,5100,28,28,37,48,99,11,12,4,4,7,4835,1,0,11,0,1,11,0,1,0],
-      "events": {"atk":32,"bounty":1,"deploy":10,"die":12,"dmg":48,"engage":3,"fx":38,"rate":3,"skill":10,"spawn":19,"status":6},
+      "enemies": {"enemy_10028_vtswd":[1,0,0,0,0],"enemy_1158_divman":[4,4,0,8,15206],"enemy_1160_hvyslr":[3,3,0,0,34560],"enemy_1161_tidmag":[3,3,0,2188,20736]},
+      "hooks": [1,21,5100,29,29,37,48,99,11,12,4,4,7,4835,1,0,11,0,1,11,0,1,0],
+      "events": {"atk":33,"bounty":1,"deploy":10,"die":12,"dmg":48,"engage":3,"fx":38,"rate":3,"skill":10,"spawn":19,"status":6},
       "fx": {"bombard":7,"bombardShell":7,"burst":1,"featherArrow":1,"garrisonGrant":1,"lock":7,"lure":1,"snow":10,"swordStorm":1,"talent":1,"wanted":1},
-      "snaps": "e7136c75 bd0f8930 58df6a90 2c10be44 e844dec8 fc45575b ad93c74b 9f4fe6be a299e605 c84b0dac f6b07e0c 7fd8a533 9eccf127 47e362d8 1b67bbf6 79c3a301 2137a78f"
+      "snaps": "108d07b7 0dd581f7 bc546e4f cfd2c749 b0e620d9 97945e01 d8f60820 19136ada 2f64b0ac faa77233 e3cb0565 f7db6f94 207545cf 81c5af4d 377cddad a8526bec 21b0a999"
     },
     "unite-2": {
       "about": "联防 2 helper(s), 11 leaked: chess_char_6_06_b chess_char_6_07_b chess_char_6_04_b chess_char_6_05_b chess_char_6_08_b chess_char_6_09_b chess_char_6_10_b chess_char_6_11_b token_10017_skadi2_dedant token_10030_mlyss_wtrman | chess_char_6_15_b chess_char_6_19_b chess_char_6_17_b chess_char_6_12_b chess_char_6_13_b chess_char_6_14_b chess_char_6_16_b chess_char_6_18_b",
@@ -1281,31 +1281,31 @@
       "total": 10,
       "unspawned": 0,
       "bossHpLeft": null,
-      "rngDraws": 59,
+      "rngDraws": 64,
       "errors": {"count":0,"kinds":[]},
       "players": {
-        "p1": {"killed":10,"total":10,"perfect":true,"leaks":0,"leaksUncounted":1,"coins":3,"dmg":135937,"bossDmg":0,"heal":9125,"deaths":0,"layerGains":{}},
-        "p2": {"killed":0,"total":0,"perfect":true,"leaks":0,"leaksUncounted":0,"coins":0,"dmg":40236,"bossDmg":0,"heal":712,"deaths":1,"layerGains":{}}
+        "p1": {"killed":10,"total":10,"perfect":true,"leaks":0,"leaksUncounted":1,"coins":3,"dmg":132702,"bossDmg":0,"heal":9125,"deaths":0,"layerGains":{}},
+        "p2": {"killed":0,"total":0,"perfect":true,"leaks":0,"leaksUncounted":0,"coins":0,"dmg":43471,"bossDmg":0,"heal":712,"deaths":1,"layerGains":{}}
       },
       "units": [
-        ["p1",1,"op","chess_char_6_06_b",2,"uniequip_002_pepe",959.12,1,7,3,27110,2274,0,7,1],
+        ["p1",1,"op","chess_char_6_06_b",2,"uniequip_002_pepe",3232.9,1,7,2,20542,0,0,5,1],
         ["p1",2,"op","chess_char_6_07_b",2,"uniequip_002_siege2",3411.1,1,5,0,0,0,1535,0,0],
         ["p1",3,"op","chess_char_6_04_b",2,"uniequip_002_skadi2",241.82,1,38,0,0,6504,5172,0,4],
-        ["p1",4,"op","chess_char_6_05_b",2,"uniequip_002_pasngr",2537.92,1,14,5,97503,0,1777,0,2],
+        ["p1",4,"op","chess_char_6_05_b",2,"uniequip_002_pasngr",2537.92,1,14,6,103132,0,1777,0,2],
         ["p1",5,"op","chess_char_6_08_b",2,"uniequip_002_reed2",3210.9,1,16,0,0,0,642,0,0],
         ["p1",6,"op","chess_char_6_09_b",0,"uniequip_002_cello",2472.14,1,18,0,0,0,0,0,0],
         ["p1",7,"op","chess_char_6_10_b",1,"uniequip_002_nymph",1004.91,1,20,0,0,0,0,0,0],
-        ["p1",8,"op","chess_char_6_11_b",2,"uniequip_002_mlyss",2082.3,1,11,1,11324,0,0,40,1],
+        ["p1",8,"op","chess_char_6_11_b",2,"uniequip_002_mlyss",2082.3,1,11,1,9028,0,0,40,1],
         ["p1",9,"token","token_10017_skadi2_dedant",null,null,100,0,22,0,0,0,0,0,null],
         ["p1",10,"token","token_10030_mlyss_wtrman",null,null,1442,1,12,0,0,0,0,0,1],
-        ["p2",11,"op","chess_char_6_15_b",2,"uniequip_002_qiubai",2534.4,1,37,0,27292,4055,0,17,1],
+        ["p2",11,"op","chess_char_6_15_b",2,"uniequip_002_qiubai",2534.4,1,37,0,28795,4055,0,17,1],
         ["p2",12,"op","chess_char_6_19_b",2,"uniequip_002_blkkgt",1674.04,1,10,0,0,0,0,0,0],
         ["p2",13,"op","chess_char_6_17_b",2,"uniequip_002_nearl2",3952.3,1,40,0,0,0,0,0,0],
         ["p2",14,"op","chess_char_6_12_b",1,"uniequip_002_rosmon",952.64,1,8,0,0,0,0,0,0],
         ["p2",15,"op","chess_char_6_13_b",1,"uniequip_002_angel2",1,1,13,0,0,1925,0,0,0],
         ["p2",16,"op","chess_char_6_14_b",2,"uniequip_002_lumen",2088.9,1,17,0,0,0,712,1,0],
         ["p2",17,"op","chess_char_6_16_b",2,"uniequip_002_halo2",1582.9,1,19,0,0,0,0,0,0],
-        ["p2",18,"op","chess_char_6_18_b",2,"uniequip_002_whitw2",1695.1,1,21,1,12944,0,0,0,1],
+        ["p2",18,"op","chess_char_6_18_b",2,"uniequip_002_whitw2",1695.1,1,21,1,14676,0,0,0,1],
         ["-","~1","device","trap_1105_accrate",null,null,100,1,1,0,0,0,0,0,null],
         ["-","~2","device","trap_1105_accrate",null,null,100,1,2,0,0,0,0,0,null],
         ["-","~3","device","trap_1105_accrate",null,null,100,1,3,0,0,0,0,0,null],
@@ -1314,11 +1314,11 @@
         ["p1","~2","token","token_10017_skadi2_dedant",null,null,100,0,41,0,0,0,0,0,null],
         ["p1","~3","token","token_10017_skadi2_dedant",null,null,100,0,42,0,0,0,0,0,null]
       ],
-      "enemies": {"enemy_10029_vtshld":[1,0,0,0,0],"enemy_1249_lysdb_2":[3,3,0,2420,53748],"enemy_1251_lysyta":[4,4,0,228,32846],"enemy_1329_cbshld":[3,3,0,3681,89580]},
-      "hooks": [1,40,6900,79,79,193,346,4084,11,18,11,9,0,19053,89,10,11,0,1,11,0,0,0],
-      "events": {"atk":80,"bounty":1,"deploy":25,"die":18,"dmg":190,"engage":3,"fx":214,"heal":4,"rate":29,"skill":20,"spawn":36,"status":90},
-      "fx": {"blink":1,"copy":1,"dp":1,"drone":145,"droneLock":6,"drones":2,"garrisonGrant":1,"lightning":44,"link":1,"shieldBreak":3,"storm":2,"talent":3,"tide":4},
-      "snaps": "31a590c1 0dcdd69b 9175b151 848b1792 70fb564e dc343f8e 3d067d4a 27aaedab 87afd720 3b282a0e f4587d84 cf39b26b 8095a04f 6c1e9c8a defd41c1 4482ea10 ccefeb7f 66f9493a 891cfee9 a75b338b 52423494 0dd1fcad 0cddc73b"
+      "enemies": {"enemy_10029_vtshld":[1,0,0,0,0],"enemy_1249_lysdb_2":[3,3,0,1964,53748],"enemy_1251_lysyta":[4,4,0,83,32846],"enemy_1329_cbshld":[3,3,0,2008,89580]},
+      "hooks": [1,40,6900,72,72,185,338,4084,11,18,11,9,0,18826,91,4,11,0,1,11,0,0,0],
+      "events": {"atk":74,"bounty":1,"deploy":25,"die":18,"dmg":182,"engage":3,"fx":226,"heal":4,"rate":29,"skill":20,"spawn":36,"status":92},
+      "fx": {"blink":1,"copy":1,"dp":1,"drone":149,"droneLock":6,"drones":2,"garrisonGrant":1,"lightning":51,"link":1,"shieldBreak":3,"sp":1,"storm":2,"talent":3,"tide":4},
+      "snaps": "31a590c1 805f619d d890f506 88d8769b cf2ffd71 f46f4d09 b9679c67 1a89a9fd 61876a25 3047b638 320963e0 9ac814dc 13e02004 c623406b 8425da74 ed94c5f7 c0d7ce39 3c92863b 3e68f421 4511c71b 4d2b8167 dfb976fd 6b3fbd0a"
     }
   }
 }

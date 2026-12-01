@@ -243,6 +243,14 @@ out of the far exit (`tile_telout`; both entrances feed [5,10], the pairing of e
 of the data) after 3 s hidden inside — the wait of the explicit crossings (85 of 95) — and walks on to the blue door
 on the entrance's side, where it leaks (ai.js portalPickup; [ASSUMED] the pairing and the 3 s).
 
+Routes can also carry `spawnOffset: [x,y]`, `spawnRandom: [x,y]` and `allowDiagonal: false` (raw client aliases
+`spawnRandomRange` and `allowDiagonalMove`). The gate's world position gains an independent symmetric draw for each axis
+followed by its fixed offset, as in `Torappu.Battle.Route.GetSpawnOffset`. `SpawnSpec.pos` directly sets the world position
+and bypasses both offsets. The gate still determines ownership. Scatter draws use this engine's seeded battle RNG
+[ASSUMED]; the same seed reproduces this engine's positions without claiming the native client's random sequence.
+`allowDiagonal: false` selects axis-aligned line-of-sight smoothing for WALK legs and their distance estimates.
+FLY legs keep their straight segments between waypoints.
+
 A `bounty` pays `coins` once, when the enemy really dies (not a knock-out it survives; a leak pays nothing), to
 `Battle._bountyPayee`: the player of the operator or summon that dealt the blow, if that player is in the battle; any
 other death (无来源 damage such as 活性源石, its own HP loss, another enemy, an ownerless unit) pays `ownerPlayerId` when
