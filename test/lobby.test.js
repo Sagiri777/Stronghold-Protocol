@@ -958,6 +958,38 @@ describe('websocket lobby', () => {
     await expectError(probe, { t: 'room.join', code: st.code }, ERR.ROOM_NOT_FOUND);
   });
 
+  test('match chat stays with the players of one match and restores its history after reconnect', async () => {
+    const host = await pool.player('Chat Host');
+    const guest = await pool.player('Chat Guest');
+    const viewer = await pool.player('Chat Viewer');
+    const other = await pool.player('Other Room');
+    const room = await createRoom(host, 'coop', 'HARD');
+    await joinRoom(guest, room.code);
+    await createRoom(other, 'coop', 'HARD');
+    await expectOk(other, { t: 'room.start' });
+    const otherChat = await other.waitFor('m.chat');
+    await expectError(guest, { t: 'g.chat', channel: otherChat.channel, text: 'waiting' }, ERR.WRONG_PHASE);
+    await expectOk(guest, { t: 'room.ready', ready: true });
+    await expectOk(host, { t: 'room.start' });
+    const { channel, entries } = await host.waitFor('m.chat');
+    assert.deepEqual(entries, []);
+    assert.equal((await guest.waitFor('m.chat')).channel, channel);
+    await expectOk(viewer, { t: 'room.spectate', code: room.code });
+    const request = { t: 'g.chat', channel, text: '  Hold left  ' };
+    await expectError(other, request, ERR.WRONG_PHASE);
+    await expectError(viewer, request, ERR.SPECTATOR);
+    await expectOk(guest, request);
+    const { entry } = await host.waitFor('m.chat');
+    assert.deepEqual(entry, { id: 1, playerId: guest.id, name: 'Chat Guest', text: 'Hold left' });
+    await expectError(guest, request, ERR.RATE);
+    await other.expectNone('m.chat');
+    await viewer.expectNone('m.chat');
+    await guest.terminate();
+    const resumed = await pool.player('Chat Guest', guest.token);
+    assert.equal(resumed.id, guest.id);
+    assert.deepEqual(await resumed.waitFor('m.chat'), { t: 'm.chat', channel, entries: [entry] });
+  });
+
   test('start flow: readiness gate → stub INFO_CHECK → end → back to LOBBY → play again', async () => {
     const host = await pool.player('Host');
     const st = await createRoom(host, 'coop', 'HARD');
