@@ -578,8 +578,6 @@ export async function createFieldView(host, options = {}) {
   // the official soft shadow sprite replaces the procedural one once loaded (may already be cached); asked again whenever
   // the manifest names another one (it arrived late, a cosmetic plugin changed it); none named any more: the procedural one
   let shadowUrl = null;
-  let offShadow = null;
-  setupCleanup.push(() => offShadow?.());
   const setShadow = (t) => {
     ctx.shadowTex = t;
     for (const v of views.values()) if (v.shadow && !v.destroyed) v.shadow.texture = t;
@@ -587,23 +585,14 @@ export async function createFieldView(host, options = {}) {
   };
   function loadShadow() {
     const url = assets.ui ? assets.ui('battle/sprite_shadow') : null;
-    if (url === shadowUrl) return;
+    if (url === shadowUrl || !assets.image) return;
     shadowUrl = url;
-    offShadow?.();
-    offShadow = null;
     if (!url) { setShadow(shadowTexture()); return; }
-    try {
-      const t = P.Texture.from(url);
-      const use = () => { if (!destroyed && shadowUrl === url) setShadow(t); };
-      // a cosmetic plugin's sprite that will not load falls back (the manifest changes: loadShadow again)
-      const failed = () => { if (!destroyed) assets.failed?.(url); };
-      if (t.baseTexture.valid) use();
-      else {
-        t.baseTexture.once('loaded', use);
-        t.baseTexture.once('error', failed);
-        offShadow = () => { t.baseTexture.off('loaded', use); t.baseTexture.off('error', failed); };
-      }
-    } catch { /* optional */ }
+    assets.image(url).then((img) => {
+      if (!destroyed && shadowUrl === url) setShadow(img ? P.Texture.from(img) : shadowTexture());
+    }).catch(() => {
+      if (!destroyed && shadowUrl === url) setShadow(shadowTexture());
+    });
   }
   loadShadow();
   ensureDamageFonts();
