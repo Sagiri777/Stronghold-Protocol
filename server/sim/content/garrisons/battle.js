@@ -147,7 +147,7 @@ function installLate(battle, unit) {
   let set = owned.get(unit);
   const fresh = [];
   for (const gid of garrisonIdsOf(unit)) {
-    const g = S.garrisonRecord(gid);
+    const g = battle.data.raw.garrisons?.[gid] ?? S.garrisonRecord(gid);
     if (!g || g.eventType !== 'IN_BATTLE') continue;
     if (!set) { set = new Set(); owned.set(unit, set); }
     if (set.has(g.garrisonId)) continue;
@@ -181,7 +181,7 @@ export function install(battle) {
   for (const u of battle.allyUnits) {
     if (!S.isOp(u)) continue;
     for (const gid of garrisonIdsOf(u)) {
-      const g = S.garrisonRecord(gid);
+      const g = battle.data.raw.garrisons?.[gid] ?? S.garrisonRecord(gid);
       if (g && g.eventType === 'IN_BATTLE') add(u, g);
     }
   }

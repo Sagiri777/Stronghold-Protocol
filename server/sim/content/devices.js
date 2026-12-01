@@ -530,6 +530,27 @@ export function terrainAt(battle, r, c) {
   return TERRAIN_NAME[code] || null;
 }
 
+export function refreshTerrainTile(battle, r, c) {
+  const st = stateOf(battle);
+  if (!st || !battle.grid.inRect(r, c)) return;
+  const k = battle.grid.key(r, c);
+  const tile = battle.grid.tile(r, c);
+  st.terrain[k] = TERRAIN[tile.terrain] ?? 0;
+  st.hasTerrain = st.terrain.some(Boolean);
+  ensureTick(battle, st);
+  const u = battle.unitAt(r, c);
+  if (u && u.kind !== 'device') {
+    u.ground = tile.height === 'LOW';
+    if (!battle.grid.blockable(r, c) || tile.pass !== 'ALL') battle.releaseBlocked(u);
+    enterTerrain(battle, st, u, terrainFor(battle, st, u));
+  }
+  for (const e of battle.enemies) {
+    if (e.alive && Math.round(e.y) === r && Math.round(e.x) === c) {
+      enterTerrain(battle, st, e, terrainFor(battle, st, e));
+    }
+  }
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // install
 

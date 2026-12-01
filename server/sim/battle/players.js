@@ -92,6 +92,8 @@ export class BattlePlayers {
    */
   onOwnBoard(ps, r, c) {
     if (!ps) return false;
+    const board = ps.input.boardRect;
+    if (board) return r >= board.r0 && r <= board.r1 && c >= board.c0 && c <= board.c1;
     let keys = ps._boardKeys;
     if (!keys) {
       keys = ps._boardKeys = new Set();
@@ -234,6 +236,7 @@ export class BattlePlayers {
     if (opts.stats) for (const [k, v] of Object.entries(opts.stats)) if (Number.isFinite(v)) u.base[k] = v;
     if (Array.isArray(opts.items)) u.items = opts.items.slice();
     this._setupUnit(u, opts.kit ?? null);
+    if (opts.beforeDeploy) opts.beforeDeploy(u);
     if (!this._deploy(u, { initial: false })) {
       u.removed = true;
       this.offOwner(u);

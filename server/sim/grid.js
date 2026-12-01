@@ -193,6 +193,16 @@ export class Grid {
   /** Tile info (frozen) or an impassable placeholder outside the stage. */
   tile(r, c) { return this.inBounds(r, c) ? this.tiles[r * COLS + c] : EMPTY_TILE; }
 
+  setTile(r, c, tile) {
+    if (!this.inRect(r, c)) return;
+    const k = this.key(r, c);
+    this.tiles[k] = tile;
+    this.unblockable[k] = tile.pass === 'ALL' && !isBlockableTile(tile) ? 1 : 0;
+    this.deepWater[k] = tile.pass === 'ALL' && tile.terrain === 'deepsea' ? 1 : 0;
+    this.version++;
+    this._fields.clear();
+  }
+
   /** Ground units may stand / be placed here (inside the rect, terrain passable, no obstacle of any kind). */
   groundPassable(r, c, ignoreObstacles = false) {
     if (!this.inRect(r, c)) return false;
