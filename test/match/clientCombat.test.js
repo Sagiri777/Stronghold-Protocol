@@ -222,26 +222,34 @@ test('takeover: a connected client that never reports is taken over at time limi
   m.dispose();
 });
 
-test('observing: no watching while the own battle runs; after it ends a teammate\'s spec + clock; eliminated players watch anything', () => {
+test('observing: switch during live combat, settle the own battle in the background, and return', () => {
   const h = makeMatch({ mode: 'coop', humans: 3, seed: 9107, fake: true, clientCombat: true, instant: false, pace: 'paced',
     script: (b) => ({ duration: b.players.includes('p_0') ? 2 : 30 }) }).start();
   const m = h.m;
   h.toPrep(1);
   for (const pid of ['p_0', 'p_1', 'p_2']) m.handle(pid, { t: 'g.ready', ready: true });
   h.run(() => m.phase === PHASE.COMBAT);
-  // p_1 still fights: it may not look elsewhere
-  assert.deepEqual(m.handle('p_1', { t: 'g.watch', fieldId: 'n:p_2' }), { error: 'WRONG_PHASE', detail: 'own battle running' });
-  h.run(() => fields(h).find((f) => f.fieldId === 'n:p_0').done);
+  const own = fields(h).find((f) => f.fieldId === 'n:p_0');
   const target = fields(h).find((f) => f.fieldId === 'n:p_2');
-  assert.equal(target.live, true);
-  h.sched.advance(1000);
+  h.sched.advance(500);
+  assert.ok(own.live && target.live);
   assert.deepEqual(m.handle('p_0', { t: 'g.watch', fieldId: 'n:p_2' }), { ok: true });
   const st = h.lastTo('p_0', 'b.start');
   assert.equal(st.fieldId, 'n:p_2');
   assert.equal(st.watch, true);
   assert.equal(st.authoritative, false);
   assert.ok(st.elapsed > 0, 'the replica fast-forwards to the field clock');
-  assert.deepEqual(st.spec, target.spec);
+  assert.ok(st.spec.players.every((p) => !Object.hasOwn(p.contentInfo, 'funds')));
+  assert.equal(m.watchers.get('p_0'), 'n:p_2');
+  assert.equal(own.authority, 'p_0', 'changing view keeps the own battle authority');
+  m._resync(h.ps('p_0'));
+  assert.equal(h.lastTo('p_0', 'b.start').fieldId, 'n:p_2', 'a resync preserves the chosen view');
+  assert.deepEqual(m.handle('p_1', { t: 'g.watch', fieldId: 'n:p_2' }), { ok: true });
+  assert.deepEqual(m.handle('p_1', { t: 'g.watch', fieldId: 'n:p_1' }), { ok: true });
+  const back = h.lastTo('p_1', 'b.start');
+  assert.deepEqual([back.fieldId, back.watch, back.authoritative, back.done], ['n:p_1', false, true, false]);
+  h.run(() => own.done);
+  assert.equal(own.resultSource, 'client', 'the own battle settles from its original client while watching');
   assert.equal(m.watchers.get('p_0'), 'n:p_2');
   // back to the own (finished) field
   assert.deepEqual(m.handle('p_0', { t: 'g.watch', fieldId: 'n:p_0' }), { ok: true });

@@ -712,24 +712,12 @@ async function forcedDisconnect(c, srv) {
 }
 
 /**
- * research 09 §3.1: while the own normal battle runs a teammate cannot be observed; once it is over the waiting pill
- * (with the teammates' progress) shows, a teammate row → 前往查看 runs a local replica of a still running teammate
- * battle, and 返回战场 goes back to the own field.
+ * A teammate row → 前往查看 shows a still-running teammate battle; 返回战场 goes back to the own field.
+ * The own battle keeps running in the background. If it already ended, the waiting pill shows teammate progress.
  */
-async function observeAfterFinish(c) {
+async function observeTeammateCombat(c) {
   const s0 = await runnerState(c);
   if (!s0 || !s0.own) return false;
-  if (!s0.done) {
-    // not yet: tapping a teammate never offers 前往查看 while the own battle runs (checked once)
-    if (!observeAfterFinish.refusedChecked) {
-      observeAfterFinish.refusedChecked = true;
-      await c.click('.team__row:not(.is-self) .team__btn', null, { nth: 0, optional: true, timeout: 2000 });
-      await sleep(300);
-      assert.equal(await c.exists('.team__ob'), false, 'no 前往查看 while the own battle runs');
-      c.note('own battle running: a teammate row offers no 前往查看');
-    }
-    return false;
-  }
   const other = await c.page.evaluate(() => {
     const s = globalThis.__SP__.store.get();
     const pub = s.match.public;
@@ -740,11 +728,13 @@ async function observeAfterFinish(c) {
     return { fieldId: f.fieldId, nth: rows.findIndex((p) => p.playerId === f.players[0]) };
   });
   if (!other || other.nth < 0) return false;
-  const pill = await c.page.waitForSelector('.chud__wait', { timeout: 5000 }).then(() => true, () => false);
-  if (!pill && (await c.st()).phase !== 'COMBAT') return false; // the round moved on meanwhile
-  assert.ok(pill, 'waiting pill: 作战结束，等待队友完成作战');
-  assert.ok(await c.exists('.chud__progress'), "teammates' progress under the pill");
-  await c.shot('combat-waiting');
+  if (s0.done) {
+    const pill = await c.page.waitForSelector('.chud__wait', { timeout: 5000 }).then(() => true, () => false);
+    if (!pill && (await c.st()).phase !== 'COMBAT') return false; // the round moved on meanwhile
+    assert.ok(pill, 'waiting pill: 作战结束，等待队友完成作战');
+    assert.ok(await c.exists('.chud__progress'), "teammates' progress under the pill");
+    await c.shot('combat-waiting');
+  }
   await c.click('.team__row:not(.is-self) .team__btn', null, { nth: other.nth });
   if (!(await c.click('.team__ob', '前往查看', { optional: true, timeout: 3000 }))) return false;
   const ok = await c.page.waitForFunction((fid) => { const s = globalThis.__SP_RUNNER__?.state(); return !!s && s.fieldId === fid && s.watch; }, { timeout: 15000 }, other.fieldId).then(() => true, () => false);
@@ -774,7 +764,7 @@ async function observeAfterFinish(c) {
       assert.ok(pen.band[1] <= 13 && (pen.area == null || pen.area <= 13), `返回战场: no pen rows / area (${JSON.stringify(pen)})`);
     }
   }
-  c.note(`observed ${other.fieldId} after the own battle (${st.units} views) and went back`);
+  c.note(`observed ${other.fieldId} (${st.units} views) and went back`);
   return true;
 }
 
@@ -1218,7 +1208,7 @@ describe('browser E2E against the real server', { skip: !ENABLED && 'needs Chrom
             while (!did.watched && Date.now() - t1 < 120000) {
               const cs = await host.st();
               if (cs.phase !== 'COMBAT' || cs.round !== hs.round) break;
-              for (const c of both) if (!did.watched) did.watched = await observeAfterFinish(c);
+              for (const c of both) if (!did.watched) did.watched = await observeTeammateCombat(c);
               await sleep(400);
             }
           } else if (hs.phase === 'UNITE') {

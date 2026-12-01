@@ -130,16 +130,15 @@ export class MatchWatch {
 
   /**
    * g.watch under client-side combat: the watcher gets the field's spec (b.start, display only) and runs a local
-   * replica fast-forwarded to the field's clock. No watching while the own normal battle runs; the other pair's boss
-   * field is never shown to a fighting player; eliminated players may watch anything.
+   * replica fast-forwarded to the field's clock. In normal combat the own battle keeps running in the background
+   * [ASSUMED]. The other pair's boss field is never shown to an active player; eliminated players may watch anything.
    */
   _watchClient(ps, fieldId, playerId = null) {
     const f = this.fields.find((x) => x.fieldId === fieldId) || null;
     if (!f) return fail(ERR.BAD_TARGET, 'no such field');
     const own = this.fields.find((x) => x.players.includes(ps.playerId)) || null;
-    if (ps.alive) {
-      if ((f.kind === 'boss' || f.kind === 'hidden') && own && own !== f) return fail(ERR.BAD_TARGET, 'other group hidden');
-      if (f.kind === 'normal' && own && own !== f && own.live) return fail(ERR.WRONG_PHASE, 'own battle running');
+    if (ps.alive && (f.kind === 'boss' || f.kind === 'hidden') && own && own !== f) {
+      return fail(ERR.BAD_TARGET, 'other group hidden');
     }
     this.watchers.set(ps.playerId, f.fieldId);
     this._watchPrefSet(ps, f, playerId);
@@ -190,7 +189,7 @@ export class MatchWatch {
   }
 
   /**
-   * The spec a spectator seat is shown: the field's own, minus the players' `contentInfo.funds` — a private number (the
+   * The spec shown to a viewer outside the field: the field's own, minus the players' `contentInfo.funds` (the
    * player's funds at the battle start) that no battle effect reads, so the replica still plays the same battle. The
    * other contentInfo counters stay: battle effects read them (sim/content: handUnits, roundStats.gainedChess).
    */

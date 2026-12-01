@@ -96,14 +96,12 @@ test('during a battle a spectator may watch any field at once; one added mid-bat
   h.sched.advance(500);
   const first = h.lastTo(S, 'b.start');
   assert.deepEqual([first.fieldId, first.watch, first.authoritative], ['n:p_0', true, false], 'auto-observes the first field');
-  // a fighting player may not look elsewhere — a spectator (like an eliminated player) may
-  assert.equal(m.handle('p_0', { t: 'g.watch', fieldId: 'n:p_1' }).error, ERR.WRONG_PHASE);
   assert.deepEqual(m.handle(S, { t: 'g.watch', fieldId: 'n:p_1' }), { ok: true });
   const st = h.lastTo(S, 'b.start');
   assert.deepEqual([st.fieldId, st.watch, st.authoritative], ['n:p_1', true, false]);
-  // the field's spec as every watcher gets it — minus the player's funds at the battle start (no battle effect reads it)
+  // The watched spec leaves out the player's funds at battle start (no battle effect reads it).
   const spec = m.fields.find((f) => f.fieldId === 'n:p_1').spec;
-  assert.ok(Object.hasOwn(spec.players[0].contentInfo, 'funds'), 'a player / teammate replica gets contentInfo.funds');
+  assert.ok(Object.hasOwn(spec.players[0].contentInfo, 'funds'), 'the original spec still contains funds');
   const { funds, ...counters } = spec.players[0].contentInfo;
   assert.ok(Number.isFinite(funds));
   assert.deepEqual(st.spec, { ...spec, players: [{ ...spec.players[0], contentInfo: counters }] }, 'the same spec without funds');
