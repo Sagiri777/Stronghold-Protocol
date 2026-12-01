@@ -239,6 +239,7 @@ import { DIFFICULTIES, ERR, MAX_SEATS, MAX_SPECTATORS, ROOM_CODE_LEN, modeIdFor 
 import { checkLoadout, checkLoadoutOps, cultivationCharIds, checkNotOwned, checkDiyPicks, charPotentialChanges, checkSkinSelection, operatorCharIds } from '../shared/protocol.js';
 import { encode, isErrCode, sendRaw, sendSession } from './net.js';
 import { matchChatSnapshot, postMatchChat, startMatchChat } from './matchChat.js';
+import { SUITE_RULES, suiteRulePatch } from './match/suiteRules.js';
 import { getData as defaultGetData, lookup } from './data.js';
 import { Match as DefaultMatch } from './match/Match.js';
 import { KITTED_CHARS } from './sim/content/kits/index.js';
@@ -491,6 +492,7 @@ export class Room {
   toState(now = Date.now()) {
     return {
       t: 'room.state',
+      ...(this.suiteRules && !this.modded ? { suiteRules: this.suiteRules, suitePatch: this.suitePatch?.() } : {}),
       ...(this.aiTakeoverEnabled ? { aiTakeoverEnabled: true, aiTakeoverVotes: this.aiTakeoverVotes || [] } : {}),
       code: this.code,
       hostId: this.hostId,
@@ -557,6 +559,7 @@ export class Lobby {
   constructor({ registry, log = noopLog, MatchClass = DefaultMatch, getData = defaultGetData, now = Date.now, seedFn, content = null, plugins = null, hosts = null,
     versions = null, versionHosts = null, simPool = null, options = {} }) {
     this.registry = registry;
+    this.suiteRulesEnabled = false;
     /** the vanilla content set every room plays (header "Content identity"), or null */
     this.vanilla = content && isContentHash(content.cs) ? Object.freeze({ cs: content.cs, vanilla: true, plugins: Object.freeze([]) }) : null;
     /** the server's room sets — visual and content (header "The room's plugins", "Gameplay plugins"), or null */
@@ -844,6 +847,7 @@ export class Lobby {
       case 'room.setAiPicksLast': return this.setAiPicksLast(session, msg);
       case 'room.setSoloUnlimited': return this.setSoloUnlimited(session, msg);
       case 'room.setAiTakeover': return this.setAiTakeover(session, msg);
+      case 'room.setSuiteRule': return this.setSuiteRule(session, msg);
       case 'room.aiRequest':
       case 'room.aiVote': return aiTakeover(this, session, msg);
       case 'room.addBot': return this.addBot(session);
@@ -1014,6 +1018,10 @@ export class Lobby {
     }
     if (cur) this.removeMember(cur, session.playerId);
     const room = new Room(code, mode, difficulty, this.now(), version);
+    if (this.suiteRulesEnabled) {
+      room.suiteRules = [];
+      room.suitePatch = () => room.suiteRules.length ? suiteRulePatch(this.dataFor(room), room.suiteRules) : undefined;
+    }
     // a laddered version (规程's solo): the asked official mode, else the first of the difficulty (标准 → 规程等级1); the
     // room's difficulty follows the mode (极速模拟's FAST counts as 标准)
     if (this.laddered(version, mode)) {
@@ -1196,6 +1204,21 @@ export class Lobby {
       for (const seat of room.seats) if (seat && !seat.isBot && seat.playerId !== room.hostId) seat.ready = false;
       this.broadcastState(room);
     }
+    return OK;
+  }
+
+  setSuiteRule(session, { rule, on }) {
+    const room = this.roomOf(session);
+    if (!room) return fail(ERR.NOT_IN_ROOM);
+    if (room.hostId !== session.playerId) return fail(ERR.NOT_HOST);
+    if (room.match) return fail(ERR.ROOM_STARTED);
+    if (room.versionVote) return fail(ERR.VERSION_VOTE);
+    if (!room.suiteRules || room.modded || !SUITE_RULES.includes(rule)) return fail(ERR.BAD_TARGET);
+    if (room.suiteRules.includes(rule) === on) return OK;
+    this.dropReplay(room, session.playerId);
+    room.suiteRules = on ? [...room.suiteRules, rule] : room.suiteRules.filter(id => id !== rule);
+    for (const s of room.seats) if (s && !s.isBot && s.playerId !== room.hostId) s.ready = false;
+    this.broadcastState(room);
     return OK;
   }
 
@@ -2132,6 +2155,7 @@ export class Lobby {
         ...(modded ? { kitted: this.kittedFor(room) } : {}),
         ...(room.content?.rules ? { rules: room.content.rules } : {}),
         data,
+        ...(!modded && room.suiteRules?.length ? { suiteRules: room.suiteRules } : {}),
         log: this.log,
         now: this.now,
         // the server's own simulation pool (server/workers/roomPool.js) for bot rehearsals, when the operator started

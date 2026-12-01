@@ -233,6 +233,7 @@ import { RealScheduler } from './scheduler.js';
 import { SharedPool, SharedItemPool, drawDisabledBonds } from './pool.js';
 import { PlayerState } from './PlayerState.js';
 import { EffectDispatcher, getDefaultRegistry } from './effectsMeta.js';
+import { applySuitePatch, suiteRulePatch } from './suiteRules.js';
 import { setupMatchWaves } from './waves.js';
 import { getBotStrategy, getBotStrategySeats } from './botStrategies.js';
 import { GAME_SPEED, HEADLESS_SLICE_MS } from './fields.js';
@@ -308,6 +309,8 @@ export class Match {
     this.broadcastFn = opts.broadcast;
     this.onEndFn = opts.onEnd;
     this.data = opts.data && typeof opts.data === 'object' ? opts.data : {};
+    this.suitePatch = opts.suiteRules?.length ? suiteRulePatch(this.data, opts.suiteRules) : null;
+    this.data = applySuitePatch(this.data, this.suitePatch);
     if (this.data.config?.version && !Object.hasOwn(this.data.config.modes || {}, this.modeId)) {
       throw new RangeError(`Match: mode ${this.modeId} is unavailable in ${this.data.config.version.id}`);
     }
@@ -406,12 +409,12 @@ export class Match {
      * placement decision only: `poolRehearsal` submits the same candidates the local run would simulate and falls back
      * to simulating them here whenever the pool is absent, busy or broken.
      */
-    this.simPool = opts.simPool || null;
+    this.simPool = this.suitePatch ? null : opts.simPool || null;
     /** how the bot rehearsals that were offered to `simPool` ended — separate from rehearsalStats (its keys are asserted) */
     this.rehearsalPoolStats = { pooled: 0, accepted: 0, fallbacks: 0 };
     this.ds = dataSourceFor(this.data);
     /** client-side combat (DESIGN §14) — see the header */
-    this.clientCombat = opts.clientCombat != null ? !!opts.clientCombat : envClientCombat();
+    this.clientCombat = !this.suitePatch && (opts.clientCombat != null ? !!opts.clientCombat : envClientCombat());
     this.verifyMode = parseVerify(opts.verify ?? env('SP_VERIFY'));
     /** wall-clock ms per slice of a server-run normal / 联防 field (virtual time: at once) */
     this.headlessSliceMs = Number.isFinite(opts.headlessSliceMs) && opts.headlessSliceMs > 0 ? opts.headlessSliceMs : this.sched.virtual ? Infinity : HEADLESS_SLICE_MS;

@@ -229,6 +229,8 @@ function onRoomState(msg) {
   // The room switched its version (DESIGN §35.23): a result still on screen (a settlement, a spectator's view) names the old
   // version's chess ids, and the server dropped the room's replay — it closes, back to the room.
   else if (prevRoom && prevRoom.code === room.code && !room.inMatch && roomVersion(prevRoom) !== roomVersion(room) && store.get().match.public) store.set({ match: emptyMatch() });
+  const ruleKey = (r) => JSON.stringify([r?.code, r?.version, r?.content?.cs, r?.suiteRules]);
+  if (ruleKey(prevRoom) !== ruleKey(room)) data.setRulePatch(room.suitePatch);
   store.set({ room });
   identity.rememberMatch(room.inMatch && seats.some((seat) => seat?.playerId === myId)
     ? { name: store.get().me.name, code: room.code || '' } : null);
@@ -243,6 +245,7 @@ const CLOSE_REASON = {
 };
 
 function wireNet() {
+  store.subscribe(() => { if (!store.get().room) data.setRulePatch(null); });
   net.on('status', (snap) => {
     const cur = store.get().connection;
     store.set({

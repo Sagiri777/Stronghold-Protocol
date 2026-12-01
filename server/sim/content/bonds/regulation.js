@@ -67,7 +67,11 @@ function bondBb(bondId, key) {
   return S.buffParams(S.bondRecord(bondId), key);
 }
 /** Prefer the bond record (a season copies its effect's buffs); a swapped effect id still finds the effect record. */
-function bbOf(bondId, effectId, key) {
+function bbOf(bondId, effectId, key, battle = null) {
+  if (battle?.data.raw.bonds?.[bondId]?.suiteBalanced) {
+    return S.buffParams(battle.data.raw.bonds[bondId], key)
+      || S.buffParams(battle.data.raw.effects?.[effectId], key) || {};
+  }
   return bondBb(bondId, key) || effectBb(effectId, key) || {};
 }
 function reached(battle, pid, bondId, cnt) {
@@ -178,7 +182,7 @@ function handSwitch(battle, dead, bondId, { meleeOnly = false, cap = Infinity, c
 // changed effects
 
 function installYan2(battle, pid, effectId, members) {
-  const bb = bbOf('yanShip', effectId, K.yan);
+  const bb = bbOf('yanShip', effectId, K.yan, battle);
   const enemy = bbOf('yanShip', effectId, K.yanEnemy);
   const apply = () => {
     const mods = S.directMods({ atk: num(bb.atk_base) + num(bb.atk_per_stack) * S.bondLayers(battle, pid, 'yanShip') });
@@ -319,7 +323,7 @@ function installKjerag2(battle, pid, effectId, members) {
 }
 
 function installSiracusa2(battle, pid, effectId, members) {
-  const bb = bbOf('siracusaShip', effectId, K.siracusa);
+  const bb = bbOf('siracusaShip', effectId, K.siracusa, battle);
   const set = new Set(members);
   const six = reached(battle, pid, 'siracusaShip', bb.power_bond_char_cnt);
   battle.on('deploy', ({ unit }) => {
@@ -400,7 +404,7 @@ function installKazimierz2(battle, pid, effectId, members) {
 }
 
 function installVictoria2(battle, pid, effectId, members) {
-  const bb = bbOf('victoriaShip', effectId, K.victoria);
+  const bb = bbOf('victoriaShip', effectId, K.victoria, battle);
   const apply = () => {
     const mul = num(bb.base_damage_scale, 1) + num(bb.damage_scale_per_stack) * S.bondLayers(battle, pid, 'victoriaShip');
     for (const u of members) {
@@ -501,7 +505,7 @@ function installUrsus(battle, pid, effectId, members) {
 }
 
 function installIberia(battle, pid, effectId, members) {
-  const bb = bbOf('iberiaShip', effectId, K.iberia);
+  const bb = bbOf('iberiaShip', effectId, K.iberia, battle);
   const set = new Set(members);
   const six = reached(battle, pid, 'iberiaShip', bb.power_bond_char_cnt);
   const speedKey = 'act3autochess_bond_eff_iberia[enemy][speed]';

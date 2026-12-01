@@ -97,6 +97,8 @@ export function commandTargets(ps, skill = commandSkill(ps)) {
   if (skill.targetType === 'NO_TARGET') return [{}];
   if (skill.targetType === 'COMMON_CHESS') {
     return [...ps.board.values(), ...ps.hand].filter(p => p?.kind === 'chess').filter(p => {
+      if (ps.gd.band(ps.bandId)?.suiteNote && has('skill_mark_char_inst_tag') &&
+          (ps.commandMarks || []).some(m => m.uid === p.uid && m.round === ps.m.round)) return false;
       if (has('skill_upgrade_char') || buffs.some(b => b.key === 'skill_mark_char_inst_tag' && paramsOf(b).cond === 'gold')) {
         if (ps.gd.isGolden(p.id) || !ps.gd.goldenIdOf(p.id)) return false;
       }

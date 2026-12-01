@@ -165,6 +165,13 @@ export function createDataStore(opts = {}) {
   const localized = new Map();
   /** name → the view `get` shows the file through (setView; the art manifest with the cosmetic plugins) */
   const views = new Map();
+  let rulePatch = null;
+  const ruleIndexes = new Map();
+  function withRules(name, value) {
+    if (!value || !rulePatch) return value;
+    if (name === 'config' && rulePatch.modes) return { ...value, modes: { ...value.modes, ...rulePatch.modes } };
+    return rulePatch[name] ? { ...value, ...rulePatch[name] } : value;
+  }
   /**
    * The content set the files come from (setContent: `values` name → JSON, `overlay(lang)` → a language's game texts or
    * null), or null: the files at `base`.
@@ -316,6 +323,14 @@ export function createDataStore(opts = {}) {
     const e = entries.get(name);
     if (!e || e.status !== 'ready') return null;
     const l = localizedEntry(name);
+    if (rulePatch?.[name]) {
+      const base = l?.value ?? e.value;
+      const cached = ruleIndexes.get(name);
+      if (cached?.base === base) return cached.index;
+      const index = buildIndex(name, withRules(name, base));
+      ruleIndexes.set(name, { base, index });
+      return index;
+    }
     if (l) {
       if (!l.index) l.index = buildIndex(name, l.value);
       return l.index;
@@ -416,7 +431,7 @@ export function createDataStore(opts = {}) {
     loadAll: (...names) => Promise.all(names.flat().map(load)),
     /** JSON of a loaded file in the current locale, through its view (setView); null when missing / not loaded yet. */
     get: (name) => {
-      const v = localizedEntry(name)?.value ?? entries.get(name)?.value ?? null;
+      const v = withRules(name, localizedEntry(name)?.value ?? entries.get(name)?.value ?? null);
       const view = views.get(name);
       if (!view) return v;
       if (v != null) return view(v);
@@ -426,6 +441,12 @@ export function createDataStore(opts = {}) {
     },
     /** The file exactly as downloaded (Chinese texts), whatever the locale. */
     getRaw: (name) => entries.get(name)?.value ?? null,
+    setRulePatch(next) {
+      const keys = new Set([...Object.keys(rulePatch || {}), ...Object.keys(next || {})]);
+      rulePatch = next || null;
+      ruleIndexes.clear();
+      for (const name of keys) notify(name === 'modes' ? 'config' : name);
+    },
     /** 'idle' | 'loading' | 'ready' | 'missing' */
     status: (name) => entries.get(name)?.status ?? 'idle',
     /** Record by id from a loaded file (null when unknown / not loaded). */

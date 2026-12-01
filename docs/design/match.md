@@ -486,3 +486,10 @@ and effect key; ordinary and elite copies, rebuy and later rounds share it, whil
 traits using the copied-from operator and investor repeats advancing once each. No official state-layout claim is made.
 Other garrison counters are unchanged. No persistence or replay infrastructure is introduced by this fix. Runtime text is handled separately by #926, which reads
 shared counters when present and otherwise keeps the legacy display path; this payout fix builds independently.
+
+### Combined suite rules
+
+The suite launcher can enable additional host options for a waiting room. All are initially off. The selected
+version still defines the base rules; a room may restore Laterano and supported historical strategies, use strategy
+balance changes, or buff individual covenants. The match locks the options at start. Official data tables are shared
+read-only and each match builds its own patch.

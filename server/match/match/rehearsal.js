@@ -48,7 +48,7 @@ export class MatchRehearsal {
     // the official data pack and must not load the room's scripts or spend a different script budget, so the server
     // rehearses these candidates itself — the same preview inputs, on the child's DataSource. The env flag is
     // inherited by the child; the gate has to live here, because the host proxy does not forward a delegate flag.
-    if (this.requireCs) return null;
+    if (this.requireCs || this.suitePatch) return null;
     if (!Array.isArray(inputs) || inputs.length < 2) return null;
     // an AI teammate only: a human's seat under AI 托管 plays the same bot routine, but its prep is not this feature's
     // business (the server rehearses it — same candidates, same comparison)

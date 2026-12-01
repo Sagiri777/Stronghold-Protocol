@@ -47,6 +47,7 @@ import { charge } from '../sim/content/dsl/budget.js';
 import { registerExtensionMeta, extensionMetaOwner } from '../sim/content/extensions.js';
 import { registerAllMeta } from '../sim/content/index.js';
 import { registerBuiltins } from './builtinMeta.js';
+import { bandMetaHandler } from '../sim/content/bands/meta.js';
 import { msg, dn } from '../../shared/i18n.js';
 import { onGiftTicker } from './botEmotes.js';
 import { previewContext } from './preview.js';
@@ -253,7 +254,9 @@ export class EffectDispatcher {
       // 2. band
       if (ps.bandId) {
         const key = `band:${ps.bandId}`;
-        const h = commandMetaHandler(ps) ?? reg.get(key) ?? reg.get(`band:${this.m.gd.band(ps.bandId)?.effectRef}`);
+        const custom = this.m.suitePatch?.bands?.[ps.bandId];
+        const h = commandMetaHandler(ps) ?? (custom ? bandMetaHandler(ps.bandId, custom)
+          : reg.get(key) ?? reg.get(`band:${this.m.gd.band(ps.bandId)?.effectRef}`));
         if (h) this._call(ps, key, h, hook, { kind: 'band', key, bandId: ps.bandId, band: this.m.gd.band(ps.bandId) }, ev);
       }
       // 3. bonds

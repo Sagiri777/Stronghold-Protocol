@@ -50,7 +50,7 @@ export function setGameData(d) { DATA = d ?? null; CORE = null; EFFECT_ITEMS = n
 export const bondRecord = (id) => own(gameData().bonds, id);
 /** Per-player 规程 strategy replacement. The map is effect-id → effect-id, never a reused bond id. */
 export function playerBondRecord(battle, playerId, bondId) {
-  const record = bondRecord(bondId);
+  const record = battle.data.raw.bonds?.[bondId] ?? bondRecord(bondId);
   const effectId = battle.getPlayer(playerId)?.input?.bondEffectOverrides?.[record?.effectId];
   const effect = effectId && battle.data.raw.effects?.[effectId];
   return effect ? { ...record, effectId, buffs: effect.buffs, params: effect.params, effectDesc: effect.desc, effectDescRaw: effect.descRaw } : record;

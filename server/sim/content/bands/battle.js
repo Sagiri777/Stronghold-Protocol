@@ -293,7 +293,7 @@ export function hasBattlePart(bandId) {
 export function install(battle) {
   for (const ps of battle.players) {
     const band = ps.input.commandEffectId ? battle.data.raw.effects?.[ps.input.commandEffectId]
-      : ps.bandId ? bandRecord(ps.bandId) : null;
+      : ps.bandId ? battle.data.raw.bands?.[ps.bandId] ?? bandRecord(ps.bandId) : null;
     if (!band) continue;
     for (const b of buffsOf(band)) {
       const f = b.bbKey ? BY_KEY[b.bbKey] : null;

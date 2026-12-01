@@ -1423,3 +1423,10 @@ it returns false for another location or a failed stow (reattaching on failure),
 The Stainless `SERVER_UPGRADE_SELF_EQUIP` handler walks a snapshot of carried items, upgrades valid normal items,
 returns each one and restores its old id if the return fails. UID, metadata and stock provenance remain attached to
 the original item. See [the match rule and footage](design/match.md#stainless-upgraded-equipment-return).
+
+# Suite rooms
+
+The combined launcher enables optional room rules. The host sets an individual rule with
+`room.setSuiteRule { rule, on }` before play. The lobby clears other human seats' readiness and publishes the options
+and the table changes. The match host composes the same changes from the official version data and runs its battles on
+the server. The standalone game leaves this option unavailable.
