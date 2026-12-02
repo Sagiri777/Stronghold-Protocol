@@ -138,6 +138,7 @@
 // working. createFieldView stays here: it is one closure over the view's own state.
 
 import { pieceItemProgress } from '../itemProgress.js';
+import { data } from '../data.js';
 import { attackRateEvents } from './attackRate.js';
 import { GEO, ANIM } from '../../../shared/constants.js';
 import { fxForm } from '../../../shared/protocol.js';
@@ -171,8 +172,8 @@ import { pieceDirOf, pickUnitOf } from './app/pick.js';
 import { CAMERA_MS, BOARD3D_STABLE_MS, BOARD3D_RETRY_MS, PEN_CAMERA_MS, RANGE_GROUPS, LEADER_HIT_STYLE, DRAG_HOLD_TILES, CHAIN_KINDS, DROP_PENDING_MS, DEPLOY_REPLAY_MS } from './app/tune.js';
 import { boardPreference, switchableBox, bandFor, fieldRows, boardArea, viewKind, restView, flightView } from './app/view.js';
 import { renderInfo, FORCED_EXIT, showsDeathFx } from './app/info.js';
-import { resolveAssets, makeData, withTimeout, QUALITY_RES, BOARD_RES, releaseGl } from './app/host.js';
 import { createFrameBudget } from './app/frameBudget.js';
+import { resolveAssets, makeData, withTimeout, QUALITY_RES, BOARD_RES, releaseGl } from './app/host.js';
 import { t } from '../../../shared/i18n.js';
 
 export { ensurePixi } from './app/pixi.js';
@@ -476,8 +477,8 @@ export async function createFieldView(host, options = {}) {
   }
   // battle devices (crates / turrets as sim units): the official crate mesh in the 3D scene, else a Pixi box
   ctx.createBox = (spec) => switchableBox({ board: () => board3d, pixi: () => tiles.createBox(), spec });
-  const impostors = new ImpostorAtlas(app.renderer);
   ctx.createBuildingBox = (spec) => switchableBox({ board: () => board3d, pixi: () => null, spec });
+  const impostors = new ImpostorAtlas(app.renderer);
   setupCleanup.push(() => impostors.destroy());
   ctx.impostors = impostors;
   tiles.setView(bandFor('prep'), camRect(), fieldRows('prep'));
@@ -492,16 +493,17 @@ export async function createFieldView(host, options = {}) {
   let board3d = null;          // BoardScene while the 3D board is on
   let board3dCanvas = null;
   let board3dError = null;
+  let boardFrameAt = -Infinity, drawnBoard, drawnStage;
   // lost-context recovery: the THREE module + art pack of the last 3D board, the pending retry, failures so far
   const recover = { THREE: null, pack: null, timer: 0, tries: 0, since: 0, off: false, count: 0 };
-  let boardFrameAt = -Infinity, drawnBoard, drawnStage;
   setupCleanup.push(() => { clearTimeout(recover.timer); disable3d(); });
   /** The stage's official scene, once loaded (the procedural board shows meanwhile and when there is none). */
   function useOfficialScene(st) {
     const id = st && typeof st.id === 'string' ? st.id : '';
     if (!id || !board3d) return;
-    loadScenePack(assets, id).then((scene) => {
-      if (scene && !destroyed && board3d && stageRec && stageRec.id === id) board3d.setScenePack(id, scene);
+    const versionId = data.get('config')?.version?.id;
+    loadScenePack(assets, id, versionId).then((scene) => {
+      if (scene && !destroyed && board3d && stageRec?.id === id && versionId === data.get('config')?.version?.id) board3d.setScenePack(id, scene);
     }).catch(() => {});
   }
   function enable3d(THREE, pack) {
@@ -519,10 +521,10 @@ export async function createFieldView(host, options = {}) {
       });
       const sz = size();
       b.resize(sz.width, sz.height, boardDpr());
+      b.setSceneDetail(budget.level < 3);
       board3d = b;
       tiles.setExternal(true);
       backdrop.visible = false;
-      b.setSceneDetail(budget.level < 3);
       b.setArea(boardArea(viewKind(camKind, camOpts)));
       if (stageRec) { b.setStage(stageRec); useOfficialScene(stageRec); }
       b.setFocus(camRect());
@@ -2128,12 +2130,12 @@ export async function createFieldView(host, options = {}) {
     const res = dpr();
     if (app.renderer.resolution !== res) app.renderer.resolution = res;
     app.renderer.resize(sz.width, sz.height);
-    board3d?.resize(sz.width, sz.height, boardDpr());
-    layoutBackdrop();
-    const target = targetCamera(camKind, camOpts);
     board3d?.setQuality(boardQuality());
     // Keep the detailed scene off through one recovery step to avoid rebuilding it repeatedly.
     if (budget.level !== 2) board3d?.setSceneDetail(budget.level < 3);
+    board3d?.resize(sz.width, sz.height, boardDpr());
+    layoutBackdrop();
+    const target = targetCamera(camKind, camOpts);
     if (camTo) camTo = target; else cam = target;
     tiles.project(cam, true);
   }
@@ -2173,11 +2175,11 @@ export async function createFieldView(host, options = {}) {
   const offAssets = typeof assets.onChange === 'function' ? assets.onChange(onAssets) : null;
   setupCleanup.push(() => offAssets?.());
   const onVisible = () => {
+    budget.reset();
+    lastNow = performance.now();
     if (destroyed || globalThis.document?.visibilityState !== 'visible') return;
     retryBoard();
     if (assets.loaded === false && typeof assets.ready === 'function') assets.ready();
-    budget.reset();
-    lastNow = performance.now();
     for (const v of views.values()) v.retryAssets?.();
     for (const v of penViews.values()) v.retryAssets?.();
     leader?.view.retryAssets?.();

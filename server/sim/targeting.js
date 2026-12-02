@@ -233,7 +233,7 @@ export function sortEnemyTargets(battle, attacker, cands, priority) {
   const keyed = cands.map((e) => ({
     e,
     b: e.blockedBy === attacker ? 0 : 1,
-    p: pf ? pf(e) : priority === 'nearest' ? bodyDist(e, ax, ay) : priority === 'farthest' ? -bodyDist(e, ax, ay) : 0,
+    p: typeof priority === 'function' ? priority(e, attacker) : pf ? pf(e) : priority === 'nearest' ? bodyDist(e, ax, ay) : priority === 'farthest' ? -bodyDist(e, ax, ay) : 0,
     t: -(e.s.taunt || 0),
     d: battle.remainingDistance(e),
     s: e.spawnSeq,

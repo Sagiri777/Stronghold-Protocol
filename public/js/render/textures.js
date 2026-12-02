@@ -1312,6 +1312,7 @@ export const ELEMENT_RING = Object.freeze({
   erosion: Object.freeze({ disc: '#2d5d86', glyph: '#cfdcea', tint: 0x4a8cc4 }),
   burn: Object.freeze({ disc: '#8f3512', glyph: '#f0cdbd', tint: 0xe0632c }),
   apoptosis: Object.freeze({ disc: '#363338', glyph: '#bdb8c2', tint: 0x9c8fb0 }),
+  rampage: Object.freeze({ disc: '#592539', glyph: '#ffd3dd', tint: 0xff6f9b }),
   necrosis: Object.freeze({ disc: '#363338', glyph: '#bdb8c2', tint: 0x9c8fb0 }),
 });
 const RING_KEYS = Object.keys(ELEMENT_RING);
@@ -1354,6 +1355,10 @@ function drawElementGlyph(c, el, cx, cy, col) {
     c.globalCompositeOperation = 'destination-out';
     c.beginPath(); c.moveTo(cx, cy - 1); c.quadraticCurveTo(cx + 5, cy + 5, cx + 2, cy + 9); c.quadraticCurveTo(cx - 2, cy + 11, cx - 4, cy + 7); c.quadraticCurveTo(cx - 4, cy + 3, cx, cy - 1); c.fill();
     c.globalCompositeOperation = 'source-over';
+  } else if (el === 'rampage') {    // jagged pulse
+    c.lineWidth = 3;
+    c.beginPath(); c.moveTo(cx - 13, cy + 4); c.lineTo(cx - 5, cy - 3);
+    c.lineTo(cx, cy + 4); c.lineTo(cx + 4, cy - 10); c.lineTo(cx + 12, cy - 4); c.stroke();
   } else {                         // 凋亡: an eye-like lozenge
     c.lineWidth = 2.2;
     c.beginPath(); c.moveTo(cx - 13, cy); c.lineTo(cx, cy - 8); c.lineTo(cx + 13, cy); c.lineTo(cx, cy + 8); c.closePath(); c.stroke();

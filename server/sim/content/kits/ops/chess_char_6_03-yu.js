@@ -14,7 +14,7 @@ import { holdProtect, byEnemyDamage } from '../shared/tier1.js';
  * 自缚 unit (flag `selfBound`: 守墓石像's 转换模式, the 7 huge leaders, the 胄 parts' anchor): PRTS 余 S2 备注 "处于消失状态的/
  * 持有自缚的单位不视为可达目标" (束缚 alone does not exempt it, so not `noMove`). Being a leader is no exemption: PRTS gives
  * 卢西恩 and 假想敌：铳 (both sections) 传送抗性 无 — they are teleported like any ground enemy and walk on from his tile (a
- * patrol keeps looping: content/bosses.js patrolLoop). 静态刚体 forbids physical movement, not a teleport (the 备注 names
+ * patrol keeps looping: ai.js compileRoute). 静态刚体 forbids physical movement, not a teleport (the 备注 names
  * only 消失 / 自缚 / 免疫传送); every 静态刚体 of the mode flies or is 自缚 anyway.
  */
 function teleportEnemy(battle, unit, e) {

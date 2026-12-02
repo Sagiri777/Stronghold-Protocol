@@ -5,6 +5,26 @@
 
 import { ROWS, COLS, DOWN_STATE } from '../constants.js';
 import { localOrder, localBefore } from '../dir.js';
+import { compileRoute } from '../ai.js';
+
+/** Walking segments through the first full patrol circuit, or to the goal on a finite route. */
+export function* groundRouteLegs(route) {
+  if (route?.motion === 'FLY' || !route?.start) return;
+  const legs = compileRoute(route);
+  let from = route.start;
+  for (const leg of legs) {
+    if (leg.t === 'appear') from = [leg.r, leg.c];
+    if (leg.t !== 'move') continue;
+    const to = [leg.r, leg.c];
+    yield [from, to];
+    from = to;
+    if (leg.patrolStart != null) {
+      const next = legs.slice(leg.patrolStart).find((l) => l.t === 'move' || l.t === 'appear');
+      if (next.t === 'move') yield [from, [next.r, next.c]];
+      break;
+    }
+  }
+}
 
 export class BattleTiles {
   /** Toggle a ground obstacle (enemies re-read their flow field). `kind` 'block' (default, impassable) | 'crate'. */
@@ -50,7 +70,7 @@ export class BattleTiles {
     // #903: a 【移动】 is a retreat and redeploy (PRTS 术语释义「移动」), so the element gauges reset like a real deployment
     // (deploy.js) and an element burst's lock goes with them; the other buffs stay (DESIGN §22.3)
     for (const b of unit.buffs.filter((x) => x.flags && x.flags.burstLock)) this.removeBuff(unit, b);
-    unit.elem.burn = unit.elem.neural = unit.elem.necrosis = unit.elem.apoptosis = unit.elem.erosion = 0;
+    unit.elem.burn = unit.elem.neural = unit.elem.necrosis = unit.elem.apoptosis = unit.elem.erosion = unit.elem.rampage = 0;
     unit.markDirty();
     unit.deploySeq = ++this._deploySeq;
     unit.aggroSeq = unit.deploySeq;
@@ -155,7 +175,7 @@ export class BattleTiles {
   /**
    * Ground tiles the enemies of this field walk on: the flow-field routes (grid.findPath, live obstacles) of the
    * non-FLY routes this battle's wave spawns on (every non-FLY route when no queued spawn names one — e.g. content-only
-   * battles), leg by leg (start → MOVE/APPEAR checkpoints → end, clamped to the rect). R1–R3 spawn at the lower gate
+   * battles), leg by leg (including patrol returns, clamped to the rect). R1–R3 spawn at the lower gate
    * only (research 08 §4.1), so the unused upper lane does not attract tactical points. Set of tile keys, cached per
    * grid version.
    */
@@ -174,11 +194,9 @@ export class BattleTiles {
     const any = [...used].some((i) => walk(routes[i]));
     routes.forEach((route, i) => {
       if (!walk(route) || (any && !used.has(i))) return;
-      const pts = [clampPt(route.start)];
-      for (const cp of route.checkpoints || []) if ((cp.type === 'MOVE' || cp.type === 'APPEAR') && ok(cp.pos)) pts.push(clampPt(cp.pos));
-      if (ok(route.end)) pts.push(clampPt(route.end));
-      for (let j = 1; j < pts.length; j++) {
-        const [a, b] = [pts[j - 1], pts[j]];
+      for (const [from, to] of groundRouteLegs(route)) {
+        if (!ok(from) || !ok(to)) continue;
+        const a = clampPt(from), b = clampPt(to);
         const p = this.grid.findPath(a[0], a[1], b[0], b[1]) || this.grid.findPath(a[0], a[1], b[0], b[1], { ignoreObstacles: true });
         for (const [r, c] of p || []) set.add(r * COLS + c);
       }

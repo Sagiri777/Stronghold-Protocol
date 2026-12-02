@@ -19,7 +19,7 @@
 // data.js as it reads a gameplay plugin's content set.
 // Texts go through t() (docs/I18N.md).
 
-import { DEFAULT_VERSION, VERSIONS, versionById, versionSlug } from '../../shared/versions.js';
+import { DEFAULT_VERSION, LOBBY_DEFAULT_VERSION, VERSIONS, versionById, versionSlug } from '../../shared/versions.js';
 import { DIFFICULTIES, modeIdFor } from '../../shared/constants.js';
 import { t, N_ } from '../../shared/i18n.js';
 import { loadPref, savePref, selectRoute, store as appStore } from './store.js';
@@ -169,8 +169,8 @@ export const VERSION_PERIODS = Object.freeze({
   'act2autochess@V2_1': { half: 'second', sub: 'V2_1', from: '2026-03-14', to: '2026-03-27' },
   act1autochess: { half: 'first', sub: 'V1_2', from: '2025-11-25', to: '2025-12-12' },
   'act1autochess@V1_1': { half: 'first', sub: 'V1_1', from: '2025-11-14', to: '2025-11-25' },
-  // 序列Ⅰ: open from 2026-11-08 16:00; its 修订期 starts 2026-11-30 04:00 (PRTS 卫戍协议·规程)
-  'act3autochess@V3_1': { half: 'regulation', sub: 'V3_1', from: '2026-11-08', to: '2026-11-30' },
+  'act3autochess@V3_1': { half: 'regulation', sub: 'V3_1', from: '2026-11-08', to: '2026-12-02' },
+  'act3autochess@V3_1_1': { half: 'regulation', sub: 'V3_1_1', from: '2026-12-02', to: null },
 });
 
 const PERIOD_TEXT = { first: N_('官方「盟约·上半」{sub}（{from} – {to}）'), second: N_('官方「盟约·下半」{sub}（{from} – {to}）'),
@@ -179,7 +179,9 @@ const PERIOD_TEXT = { first: N_('官方「盟约·上半」{sub}（{from} – {t
 /** The official period line of a version (VERSION_PERIODS), or '' for one the table lacks. @param {string} id */
 export function periodLine(id) {
   const p = VERSION_PERIODS[id];
-  return p ? t(PERIOD_TEXT[p.half], { sub: p.sub, from: p.from, to: p.to }) : '';
+  if (!p) return '';
+  return p.to ? t(PERIOD_TEXT[p.half], { sub: p.sub, from: p.from, to: p.to })
+    : t('官方「卫戍协议·规程」{sub}（{from} 起）', { sub: p.sub, from: p.from });
 }
 
 /**
@@ -256,7 +258,7 @@ export const REGULATION_SEASON = 'act3autochess';
 export function startupVersion(s) {
   const pref = s?.lobbyVersion;
   if (typeof pref === 'string' && versionById(pref)) return pref;
-  return VERSIONS.find((v) => v.season === REGULATION_SEASON)?.id || DEFAULT_VERSION;
+  return LOBBY_DEFAULT_VERSION;
 }
 
 /**

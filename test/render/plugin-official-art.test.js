@@ -83,6 +83,8 @@ test('served manifest invalidates when only local art changes, works without has
   f.put('data/assets.json', base);
   const views = createManifestViews({ dataDir: path.join(f.root, 'data'), index: null });
   assert.equal(await views.get('assets.json'), null, 'no feature means ordinary unmodified file serving');
+  f.put('data/local-assets.json', { groups: {} });
+  assert.equal(await views.get('assets.json'), null, 'no extra operators means ordinary file serving');
   f.put('data/local-assets.json', local());
   const one = await views.get('assets.json');
   assert.equal(JSON.parse(one.body).chars[ID].avatar, '/assets/local/a.png');
@@ -94,6 +96,24 @@ test('served manifest invalidates when only local art changes, works without has
   f.put('data/local-assets.json', { groups: {} });
   assert.equal(await views.get('assets.json'), null);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(f.root, 'data/assets.json'))), base);
+});
+
+test('unchanged manifests without extra art are read once before asset hashes are ready', async t => {
+  const f = fxFixture(t), url = '/assets/a.png', hash = '1234567890abcdef';
+  f.put('data/assets.json', { avatar: url });
+  f.put('data/local-assets.json', { groups: {} });
+  const index = {
+    ready: false, size: 1, generation: 1, hashOf: () => hash, modelHash: () => null,
+    setModels() {}, onChange() {}, whenReady: () => Promise.resolve(),
+  };
+  const read = t.mock.method(fs.promises, 'readFile');
+  const views = createManifestViews({ dataDir: path.join(f.root, 'data'), index });
+  assert.equal(await views.get('assets.json'), null);
+  assert.equal(await views.get('assets.json'), null);
+  assert.equal(read.mock.callCount(), 2, 'both manifests are parsed once');
+  index.ready = true;
+  const view = await views.get('assets.json');
+  assert.equal(JSON.parse(view.body).avatar, '/assets/~' + hash + '/a.png');
 });
 
 test('real file index registers local models and keeps atlas neighbours under a shared hash', async t => {

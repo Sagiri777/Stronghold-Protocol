@@ -566,6 +566,15 @@ describe('scene chunks (load.js)', () => {
       assert.equal(await loadScenePack(store, 'act2autochess_m02'), pack, 'cached');
       assert.deepEqual(pack.images.data, {});
       assert.equal(pack.images.env, null, 'a scene extracted before the reflection atlas');
+      const revision = 'act3autochess@V3_1_1';
+      const next = 'scene/revision/act2autochess_m02';
+      Object.assign(urls, {
+        [`${next}|scene`]: '/s/scene.json', [`${next}|bin`]: '/s/scene.bin',
+        [`${next}|lm0`]: '/revision/lm0.webp', 'scene/revision/tex|TX_A': '/revision/TX_A.webp',
+      });
+      seen.length = 0;
+      assert.notEqual(await loadScenePack(store, 'act2autochess_m02', revision), pack, 'room versions cache distinct packs');
+      assert.deepEqual(seen.sort(), ['/revision/TX_A.webp', '/revision/lm0.webp']);
       resetBoardPack();
       Object.assign(urls, { [`${group}|env`]: '/s/env.png', [`${SCENE_TEX_GROUP}|TX_N`]: '/t/TX_N.webp', [`${SCENE_TEX_GROUP}|TX_M`]: '/t/TX_M.webp', [`${SCENE_TEX_GROUP}|TX_E`]: '/t/TX_E.webp' });
       const first = Object.keys(doc.materials || {})[0] || 'M';

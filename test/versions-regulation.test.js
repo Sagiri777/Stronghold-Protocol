@@ -14,6 +14,33 @@ import { loadProfile, pinnedShaOf } from '../tools/versions/profiles.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = (...p) => JSON.parse(readFileSync(join(ROOT, ...p), 'utf8'));
 
+test('the December revision applies the official preset, effect, enemy and stage changes without patching Sequence I', () => {
+  const before = (file) => readJson('data/versions/act3autochess-v3_1', file + '.json');
+  const revised = (file) => readJson('data/versions/act3autochess-v3_1_1', file + '.json');
+  const roster = new Set(Object.values(revised('chess')).filter((c) => c.visible && !c.isHidden).map((c) => c.charId));
+  for (const id of ['char_4169_caledo', 'char_4078_bdhkgt', 'char_308_swire']) assert.ok(roster.has(id), id);
+  for (const id of ['char_4221_ju', 'char_455_nothin']) assert.ok(!roster.has(id), id);
+  const bonds = revised('bonds');
+  assert.equal(bonds.kjeragShip.effectId, 'bondeffect_kjerag');
+  assert.equal(bonds.siracusaShip.effectId, 'bondeffect_siracusa');
+  assert.equal(before('bonds').kjeragShip.effectId, 'bondeffect_kjerag_2');
+  assert.equal(before('bonds').siracusaShip.effectId, 'bondeffect_siracusa_2');
+  const effects = revised('effects');
+  assert.equal(effects.bondeffect_yan_2.buffs[0].bb.ex_atk_scale_base, 0.2);
+  assert.equal(effects.eff_acarm129.buffs[0].bb.value, 1);
+  assert.equal(effects.aceffect_band_84.buffs[0].key, 'skill_remove_gain_bond_char');
+  assert.equal(effects.aceffect_band_85, undefined);
+  assert.equal(revised('bands').band_bonus.totalHp, 18);
+  const enemies = revised('enemies');
+  assert.equal(enemies.enemy_9024_acsgnt.stats.maxHp, 33000);
+  assert.equal(enemies.enemy_9025_aclts.talents.bb['Bleeding.hp_ratio'], 0.15);
+  assert.equal(enemies.enemy_9026_acltm.talents.bb['Bleeding.hp_ratio'], 0.15);
+  const stages = revised('stages');
+  assert.equal(stages.act3autochess_m09.weight, 10);
+  assert.equal(stages.act3autochess_m12.weight, 10);
+  assert.notDeepEqual(revised('waves').act3autochess_h07_02.routes, before('waves').act3autochess_h07_02.routes);
+});
+
 test('official per-form equipment slot counts survive the regulation build', {
   skip: !existsSync(join(ROOT, '.cache/gamedata@6f63c14e27b847ef74b53b00fe51fc322b3cd7ff/excel/activity_table.json')) && 'pinned official activity table is not installed',
 }, () => {

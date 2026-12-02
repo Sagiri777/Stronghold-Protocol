@@ -42,7 +42,7 @@ export function createStageThumbCache() {
     const id = String(stageId || '');
     const o = opts && typeof opts === 'object' ? opts : {};
     const size = o.size || stagePreviewSize(o.quality, o.dpr ?? 1);
-    const key = stageThumbKey(id, size);
+    const key = stageThumbKey(o.versionId ? `${o.versionId}/${id}` : id, size);
     const hit = cache.get(key);
     if (hit) return hit;
     const job = () => runThumb(id, { ...o, size });
@@ -136,7 +136,7 @@ export async function renderStageThumb(stageId, opts) {
   const [THREE, pack, scene] = await Promise.all([
     loadThree(),
     loadBoardPack(assetsApi),
-    loadScenePack(assetsApi, id),
+    loadScenePack(assetsApi, id, opts.versionId ?? dataApi.get('config')?.version?.id),
   ]);
   if (!THREE || !pack || !scene) return null;
   const quality = size.quality === 'low' || size.quality === 'high' || size.quality === 'medium' ? size.quality : 'medium';

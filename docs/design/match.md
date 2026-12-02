@@ -197,6 +197,10 @@ rule governs the shared pool, 自选 stock, shop, rewards and grants. INFO_CHECK
 provisional pool and 自选 stock before the draft, without drawing RNG. Reroll resets the groups/pick and stocks;
 public snapshots, reconnects and input replay retain the choice. Covenant draws and exclusion are unchanged.
 
+In the combined suite, restoring Laterano keeps it out of the ban draw and resolves its member list against the
+current version's chess ids. Paganini draws an elite tier 4+ operator from the eligible Laterano stock. When
+strategy balance is enabled, Skybox reduces each equipment purchase price by 1, floored at 0, without a command.
+
 ### 6.6 AI players (bot.js)
 
 Match selects a trusted server-side implementation through `botStrategies.js`: `opts.botStrategy` (registered ID
@@ -493,3 +497,12 @@ The suite launcher can enable additional host options for a waiting room. All ar
 version still defines the base rules; a room may restore Laterano and supported historical strategies, use strategy
 balance changes, or buff individual covenants. The match locks the options at start. Official data tables are shared
 read-only and each match builds its own patch.
+
+The combined launcher can add the Administrator to the strategy draft. Its command draws a building for 3 funds
+during prep and becomes available again three rounds after use.
+
+The 2026-12-02 规程·修订期 has its own version host (`act3autochess@V3_1_1`). New Alliance rooms without an
+explicit version use this host by default. A valid saved lobby preference still wins in the browser. The two
+Regulation versions keep independent tables; the revision inherits the measured Sequence I draft weights [ASSUMED].
+The revision's local art also has its own `scene/revision/<stageId>` and texture groups. The live board and briefing
+thumbnail select by room version, cache the respective pack, and fall back to the shared stage group when revision art is absent.

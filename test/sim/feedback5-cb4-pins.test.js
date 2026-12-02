@@ -157,9 +157,14 @@ test('item 29: 铳 patrols (3,9) → (2,3) → (5,9) on every boss field over wa
   const h = leaderField('boss_5');
   const leaks = [];
   h.b.on('enemyLeak', ({ enemy }) => leaks.push(enemy.defId));
-  let wrapped = false;
-  for (let t = 0; t < 420 * 30; t++) { h.b.step(); const e = h.b.enemies.find((x) => x.alive && x.isBoss); if (e && e.route.legIdx === 0 && h.b.time > 300) wrapped = true; }
-  assert.ok(wrapped, '卢西恩 starts its patrol again after its 19 checkpoints');
+  const visited = [];
+  for (let t = 0; t < 420 * 30; t++) {
+    h.b.step();
+    const e = h.b.enemies.find((x) => x.alive && x.isBoss);
+    if (e && visited.at(-1) !== e.route.legIdx) visited.push(e.route.legIdx);
+  }
+  assert.deepEqual(visited.slice(0, 7), [0, 1, 2, 0, 1, 2, 0], '卢西恩 loops before the first plain MOVE');
+  assert.ok(visited.every((idx) => idx < 3));
   assert.deepEqual(leaks, []);
 });
 

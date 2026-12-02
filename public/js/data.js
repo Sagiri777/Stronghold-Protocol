@@ -44,6 +44,7 @@
 // default data's record ids (versionFiles). `localeName` still maps Chinese names.
 
 import { useEffect, useReducer } from '../vendor/hooks.module.js';
+import { localizeSuiteRecord } from '../../shared/suiteAdministrator.js';
 import { applyFileOverlay } from '../../shared/i18nData.js';
 import { canonicalLang } from '../../shared/i18nPacks.js';
 
@@ -170,7 +171,8 @@ export function createDataStore(opts = {}) {
   function withRules(name, value) {
     if (!value || !rulePatch) return value;
     if (name === 'config' && rulePatch.modes) return { ...value, modes: { ...value.modes, ...rulePatch.modes } };
-    return rulePatch[name] ? { ...value, ...rulePatch[name] } : value;
+    return rulePatch[name] ? { ...value, ...Object.fromEntries(Object.entries(rulePatch[name])
+      .map(([id, record]) => [id, localizeSuiteRecord(record, locale)])) } : value;
   }
   /**
    * The content set the files come from (setContent: `values` name → JSON, `overlay(lang)` → a language's game texts or

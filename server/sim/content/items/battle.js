@@ -842,7 +842,8 @@ const BY_BUFF = {
     if (regen) S.stat('regen', { hpRegenRatio: regen });
     if (!(sc > 0)) return;
     onDamageEnemies(S, u, (t, c) => {
-      if (isProc(c.dmg)) return;
+      // Arcane can react to this item's hit; its own rider must not trigger the item again.
+      if (isProc(c.dmg) || c.dmg.tags?.includes('bond:arcane')) return;
       battle.dealDamage(u, t, { amount: u.s.atk * sc, type: 'true', tags: procTags('pegasus') });
     });
   },

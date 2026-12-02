@@ -1430,3 +1430,9 @@ The combined launcher enables optional room rules. The host sets an individual r
 `room.setSuiteRule { rule, on }` before play. The lobby clears other human seats' readiness and publishes the options
 and the table changes. The match host composes the same changes from the official version data and runs its battles on
 the server. The standalone game leaves this option unavailable.
+Alliance and Invasion's operator side share strategy balance and restoration. The Laterano roster sent to the
+client uses the same chess ids as the match pool. Skybox uses the equipment price hook for each purchase when
+strategy balance is enabled.
+
+When the launcher enables the Administrator, the room and match apply the same strategy and building records.
+During prep, the Administrator can spend 3 funds to draw a building, with a three-round cooldown.

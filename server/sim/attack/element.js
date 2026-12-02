@@ -172,7 +172,23 @@ function resolveBurst(battle, source, target, el, credit) {
   }
   const enemy = target.isEnemyEntity;
   const c = enemy ? cfg.enemy : cfg.ally;
-  if (el === 'burn') {
+  if (el === 'rampage') {
+    let dps = enemy ? c.base : c.dps;
+    let attack, cast, death;
+    const clear = () => { reset(); if (attack) battle.off(attack); if (cast) battle.off(cast); if (death) battle.off(death); };
+    lock(c.duration, { mods: { aspd: c.aspd }, interval: 1, onRemove: clear, onExpire: clear,
+      onTick: () => {
+        if (enemy) dps += c.step;
+        hit(dps, enemy ? 'elemental' : 'true', { noSp: enemy, attackType: enemy ? 'BUFF' : 'NORMAL', tags: [...tags, 'dot'] });
+      },
+    });
+    if (!enemy) {
+      const bump = () => { dps = Math.min(c.max, dps + c.step); };
+      attack = battle.on('attack', ({ attacker }) => { if (attacker === target) bump(); }, { owner: target });
+      cast = battle.on('skillStart', ({ unit }) => { if (unit === target) bump(); }, { owner: target });
+      death = battle.on('death', ({ unit }) => { if (unit === target) clear(); }, { owner: target });
+    }
+  } else if (el === 'burn') {
     lock(c.duration, { mods: { resFlat: -c.resDown } });
     if (enemy) hit(c.elemDamage, 'elemental'); else hit(c.damage, c.type);
   } else if (el === 'neural') {

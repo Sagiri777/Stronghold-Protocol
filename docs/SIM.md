@@ -251,6 +251,19 @@ and bypasses both offsets. The gate still determines ownership. Scatter draws us
 `allowDiagonal: false` selects axis-aligned line-of-sight smoothing for WALK legs and their distance estimates.
 FLY legs keep their straight segments between waypoints.
 
+Routes preserve `PATROL_MOVE` (compact `steps[].t: 'patrol'`). At the end of a patrol group the cursor returns to the first
+checkpoint in that group; an ordinary `MOVE` separates groups. A single patrol point with no earlier checkpoint in its
+group continues normally. This is route behavior for any enemy, including leaders, their parts and their mirrored
+copies. The leader's ground-route model for AI deployment traces the same loop. Path-based tactical point and trap
+placement includes the patrol return and skips unreachable checkpoints and teleport jumps.
+
+`reachOffset` is in XY order. `MOVE` and `PATROL_MOVE` use its fixed displacement or a symmetric random draw if
+`randomizeReachOffset` is set. `MAP_OFFSET_MOVE` is also a patrol point and adds the fixed offset even when drawing
+randomly. The draw is stable through replans and repeats on the next visit. `APPEAR_AT_POS` places the enemy at the
+fixed offset. A configured `reachDistance` above 0.05 allows the move to finish before reaching the center.
+`WAIT_FOR_PLAY_TIME` (compact `{ t: 'wait', until: 'WAIT_FOR_PLAY_TIME', s: seconds }`) uses the battle clock; a late
+arrival passes it immediately. A plain `wait` / `WAIT_FOR_SECONDS` still counts from arrival.
+
 A `bounty` pays `coins` once, when the enemy really dies (not a knock-out it survives; a leak pays nothing), to
 `Battle._bountyPayee`: the player of the operator or summon that dealt the blow, if that player is in the battle; any
 other death (无来源 damage such as 活性源石, its own HP loss, another enemy, an ownerless unit) pays `ownerPlayerId` when
@@ -1340,6 +1353,14 @@ list sees.
 Plugin dispatch (DESIGN §32.5, C2): extension registry → `def.raw.dsl` → `def.raw.skillSpec` → `def.raw.kitRef` → official registry → generic; explicit Battle test kits still take precedence. The extension registry stays empty for vanilla; P3a script compositions register SDK kits, enemy installs and battle modules (PLUGINS §13). `kitOf` calls `compileDsl` when the record carries `dsl`. The content-set builder stamps `pluginId`. A bad spec is refused at build. If compilation still throws (`PLUGIN_DSL_*`, or any throw while `raw.dsl` is set), the battle ends `forced` with `content:dsl` and does not field an empty or generic kit (DESIGN §32.7). Any other kit throw still falls back to generic. A one-skill DSL kit binds that default spec for a 自选 piece and a 补位 stand-in. The JSON SkillSpec allowlist is §7.3 without functions (validated by `shared/plugins/skillSpec.js`); `talentMods` adds permanent numeric mods. `kitRef` accepts an official key or file stem, never an import path.
 
 Missing kit ⇒ `content/generic.js` builds one from the blackboard (§7.4), so every chess always fights.
+
+In 规程·修订期 (`act3autochess@V3_1_1`), 镜匠 and 截云 have dedicated shop kits; 莫菲丝 has a dedicated DIY kit.
+CN 2.8.01 `ep_breakbuff_table.json`, `buff_table.json` and `buff_template_data.json` define rampage's 15 s window.
+Against enemies, each tick adds 130 to an accumulator before dealing 160 plus the accumulator (290 to 2110).
+Allies take 100 true damage per second, rising by 50 per attack or skill up to 600. 镜匠's S2 converts part of the
+physical and arts damage she takes into her own gauge. 截云's wheel stops dealing damage when the skill or deployment
+ends. Its flight speed and landing distance, 莫菲丝's fallback summon tile order, and the S2/S3 area radii are [ASSUMED].
+
 补位 stand-ins (DATA.md §18; a PlayerBattleInput entry with `standIn: true` ⇒ the def of `getChess(chessId, { standIn:
 true })`, §12): the def keeps the chess's ids, so `content/index.js kitOf` looks the kit up by `def.charId` only — the
 stand-in's own, `kits/ops/standin-<codename>.js` registered under that charId (kits/README.md "Stand-in kits") — never

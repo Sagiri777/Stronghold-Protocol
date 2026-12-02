@@ -162,8 +162,8 @@
           "title": {"id":"comment_1","name":"卫戍之星","picId":"comment_icon_1","text":"对敌方领袖造成伤害最高（仅胜利时）"},
           "trophies": 0,
           "reward": 400,
-          "stats": {"activatedLayers":249,"bossDamage":390000,"dmgDealt":2220439,"gold":146,"itemsEquipped":8,"kills":383,"leaks":0,"lpLost":0,"merges":5,"perfectRounds":13,"refreshes":49},
-          "lineup": ["2_06_b@11,7","3_13_b@11,8","6_16_a@10,5","5_12_a@10,7","6_05_a@10,8[6_09_e_a+4_03_e_a]","3_06_b@9,7[4_10_e_a]","5_18_a@9,8[3_05_e_b+3_05_e_a]","1_12_b@9,9"],
+          "stats": {"activatedLayers":249,"bossDamage":390000,"dmgDealt":2164452,"gold":146,"itemsEquipped":8,"kills":380,"leaks":0,"lpLost":0,"merges":5,"perfectRounds":13,"refreshes":49},
+          "lineup": ["2_06_b@11,8","3_13_b@10,6[4_03_e_a]","6_16_a@10,7","5_12_a@10,8","5_18_a@9,3[3_05_e_b+3_05_e_a]","3_06_b@9,5[4_10_e_a]","4_05_a@9,8","6_05_a@9,9[6_09_e_a]"],
           "bonds": ["arcaneShip 1/42","deputShip 0/10","kazimierzShip 0/4","miraShip 0/2","preciShip 0/15","sargonShip 2/171","skillfulShip 1/36","soloShip 1/0","suntShip 1/0","swiftShip 0/8","visiShip 0/2"]
         }
       }

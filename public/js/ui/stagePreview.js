@@ -12,7 +12,8 @@ import { Img } from './gameComponents.js';
 import { fallbackTileClass } from './fallbackField.js';
 import { settingsStore } from './settingsStore.js';
 import { presetCamera } from '../render/projection.js';
-import { webgl2Available } from '../render/board3d/load.js';
+import { data } from '../data.js';
+import { sceneGroups, webgl2Available } from '../render/board3d/load.js';
 import { t } from '../../../shared/i18n.js';
 
 const cx = (...p) => p.flat().filter(Boolean).join(' ');
@@ -114,10 +115,10 @@ function localPath(groups, group, name) {
  * @param {Record<string, any>|null|undefined} groups data/local-assets.json `groups`
  * @param {string} stageId
  */
-export function stageSceneListed(groups, stageId) {
+export function stageSceneListed(groups, stageId, versionId) {
   const id = String(stageId || '');
   if (!id) return false;
-  return !!localPath(groups, `scene/${id}`, 'scene') && !!localPath(groups, `scene/${id}`, 'bin');
+  return sceneGroups(id, versionId).some(g => localPath(groups, g, 'scene') && localPath(groups, g, 'bin'));
 }
 
 /**
@@ -303,7 +304,9 @@ export function StagePreview({ stage, choice, name, pool, stageId, localGroups, 
   stageRef.current = stage;
   seatRef.current = seat;
   const id = String(stage?.id || stageId || choice?.stageId || '');
-  const listed = stageSceneListed(localGroups, id);
+  const versionId = data.get('config')?.version?.id;
+  const renderKey = `${versionId ?? ''}/${id}`;
+  const listed = stageSceneListed(localGroups, id, versionId);
   const rendererNow = stagePreviewRenderer();
   const blocked = rendererNow === '2d' || rendererNow === 'fallback';
   const showRender = choice?.kind !== 'picture' && !blocked && glOk === true && listed && !!id;
@@ -313,8 +316,8 @@ export function StagePreview({ stage, choice, name, pool, stageId, localGroups, 
 
   useEffect(() => {
     let dead = false;
-    if (shotId.current !== id) {
-      shotId.current = id;
+    if (shotId.current !== renderKey) {
+      shotId.current = renderKey;
       setShot(undefined);
     }
     if (choice?.kind === 'picture' || !listed || !id) return undefined;
@@ -332,7 +335,7 @@ export function StagePreview({ stage, choice, name, pool, stageId, localGroups, 
       import('./stageThumb.js').then((m) => {
         if (dead) return null;
         return m.loadStageThumb(id, {
-          stage: stageRef.current, seat: seatRef.current, quality, dpr, renderer,
+          stage: stageRef.current, seat: seatRef.current, quality, dpr, renderer, versionId,
         });
       }).then((res) => {
         if (!dead) setShot(res && res.url ? res : false);
@@ -347,7 +350,7 @@ export function StagePreview({ stage, choice, name, pool, stageId, localGroups, 
       cancel = () => clearTimeout(handle);
     }
     return () => { dead = true; cancel(); };
-  }, [id, listed, choice?.kind]);
+  }, [id, listed, choice?.kind, renderKey]);
 
   const label = t('查看战场「{name}」', { name: name || '—' });
   const mapShot = effective?.kind === 'render' ? shot : undefined;

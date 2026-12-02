@@ -18,7 +18,7 @@
 //              versions/<slug>/ — lowercase and safe on every OS (no '@'); a path or a file name uses versionSlug()
 //
 // The default is a code constant, never a server setting: data, rooms and logs without a version mean act2autochess.
-// The lobby's preselected version is another constant (LOBBY_DEFAULT_VERSION, 规程·序列Ⅰ since 2026-11-09) that a server
+// The lobby's preselected version is another constant (LOBBY_DEFAULT_VERSION, 规程·修订期) that a server
 // setting may override.
 // tools/versions/<slug>.mjs holds each version's build profile (pins, adapters, expected counts). M0 built the data;
 // M2 tools bootstrap a selected version per process/worker (DESIGN §35.22.7–§35.22.9). Since M1 (DESIGN §35.23) a
@@ -34,11 +34,11 @@ export const DEFAULT_VERSION = 'act2autochess';
 
 /**
  * The version a server preselects in the lobby when its configuration names none (server/http/config.js versionsFrom;
- * SP_VERSION_DEFAULT / the `versions.default` option override it): the running official season, 规程·序列Ⅰ (owner
- * 2026-11-09: 「规程做完整后就改成默认」). It is not DEFAULT_VERSION: data, rooms, replays and logs without a version still
+ * SP_VERSION_DEFAULT / the `versions.default` option override it): the running official season, 规程·修订期.
+ * It is not DEFAULT_VERSION: data, rooms, replays and logs without a version still
  * mean act2autochess, and a server that does not enable it falls back to DEFAULT_VERSION.
  */
-export const LOBBY_DEFAULT_VERSION = 'act3autochess@V3_1';
+export const LOBBY_DEFAULT_VERSION = 'act3autochess@V3_1_1';
 
 /**
  * @typedef {{ id: string, season: string, family: 'covenant' | 'regulation', label: string, roomModes: readonly string[], dir: string }} OfficialVersion
@@ -51,6 +51,7 @@ export const VERSIONS = Object.freeze([
   { id: 'act1autochess', season: 'act1autochess', family: 'covenant', label: N_('第一期下半'), roomModes: ['solo', 'coop'], dir: 'versions/act1autochess/' },
   { id: 'act1autochess@V1_1', season: 'act1autochess', family: 'covenant', label: N_('第一期上半'), roomModes: ['solo', 'coop'], dir: 'versions/act1autochess-v1_1/' },
   { id: 'act3autochess@V3_1', season: 'act3autochess', family: 'regulation', label: N_('规程·序列Ⅰ'), roomModes: ['solo', 'coop'], dir: 'versions/act3autochess-v3_1/' },
+  { id: 'act3autochess@V3_1_1', season: 'act3autochess', family: 'regulation', label: N_('规程·修订期'), roomModes: ['solo', 'coop'], dir: 'versions/act3autochess-v3_1_1/' },
 ].map((v) => /** @type {OfficialVersion} */ (Object.freeze({ ...v, roomModes: Object.freeze(v.roomModes) }))));
 
 /**

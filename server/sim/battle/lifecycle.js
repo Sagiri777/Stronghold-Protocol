@@ -3,6 +3,7 @@
 // / forced / cleared finishes and the BattleResult.
 // Installed on Battle.prototype by server/sim/Battle.js (a method container: never instantiated; `this` is the battle).
 
+import { COLS } from '../constants.js';
 import { FORCED_EXIT, MAX_BATTLE_TIME } from '../constants.js';
 import { noteAttackCommit, updateAlly, updateEnemy } from '../ai.js';
 
@@ -11,6 +12,10 @@ export class BattleLifecycle {
     if (this.started) return;
     this.started = true;
     this._safe(() => this._spawnStageDevices(), 'stageDevices');
+    for (const ps of this.players) for (const [row, col] of ps.input.suitePlatforms || []) {
+      const [r, c] = this.mapTile(ps, row, col);
+      if (this.grid.inRect(r, c)) (this._elevated ??= new Set()).add(r * COLS + c);
+    }
     // PRTS 卫戍协议/帮助 §作战阶段: "按从上到下>从左到右的顺序部署。优先部署干员，随后为召唤物（如果有）", noted "自卫戍协议：
     // 盟约 下半（2026/3/14）起，部署顺序由“从左到右>从下到上”更改为“从上到下>从左到右”" — a scanning order: down each column
     // (top first), the columns from left to right; act 1's along each row, the rows from the bottom. It is the order PRTS

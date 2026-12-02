@@ -9,6 +9,9 @@ import { installVehicle } from '../suiteVehicle.js';
 import { unitInfo } from '../snapshot.js';
 import { fin } from './util.js';
 
+/** Some summons yield their tile when an operator deploys on top of them. */
+const givesWay = (occupant, incoming) => incoming.kind === 'op' && occupant.kind === 'token' && occupant.profile?.yieldOnDeploy;
+
 export class BattleDeploy {
   /**
    * Deploy `u` on its home tile, or on `tile` ([r, c]: a one-off landing tile — the home stays the board tile; an
@@ -31,9 +34,13 @@ export class BattleDeploy {
     }
     const k = R0 * COLS + C0;
     const occ = this._occ[k];
-    if (!mobile && occ && occ !== u && occ.alive && occ.deployed) { this.log(`tile ${R0},${C0} occupied; ${u} not deployed`); return false; }
+    if (!mobile && occ && occ !== u && occ.alive && occ.deployed && !givesWay(occ, u)) { this.log(`tile ${R0},${C0} occupied; ${u} not deployed`); return false; }
     // "倒地干员所在地块视为可部署，但所有我方单位在此处的部署行为将被阻止" (PRTS 卫戍协议/帮助 §作战阶段 单位部署)
     if (!mobile && this.downOn(R0, C0, u)) { this.log(`a knocked-out operator lies on ${R0},${C0}; ${u} not deployed`); return false; }
+    if (!mobile && occ?.alive && givesWay(occ, u)) {
+      this.kill(occ, u);
+      if (occ.alive) return false;
+    }
     const first = u.deploySeq === 0;
     u.alive = true;
     u.deployed = true;
@@ -42,8 +49,8 @@ export class BattleDeploy {
     u.body = null;
     u.countdown = null; // a countdown summon's content starts its new life in the deploy hook (content/tokens.js startCountdown)
     u.downAtHome = false; // a new deployment: a later knock-out lies where it falls again (Battle._layBody)
-    u.x = mobile ? mobilePosition.x : C0;
-    u.y = mobile ? mobilePosition.y : R0;
+    u.x = pursuer ? mobilePosition.x : C0;
+    u.y = pursuer ? mobilePosition.y : R0;
     u.tileR = R0; u.tileC = C0;
     u.blocking = [];
     u.deploySeq = ++this._deploySeq;
@@ -53,7 +60,7 @@ export class BattleDeploy {
     u.deployedAt = this.time;
     u.atkCd = 0;
     u.lastAttackAt = -Infinity;
-    u.elem.burn = u.elem.neural = u.elem.necrosis = u.elem.apoptosis = u.elem.erosion = 0;
+    u.elem.burn = u.elem.neural = u.elem.necrosis = u.elem.apoptosis = u.elem.erosion = u.elem.rampage = 0;
     u.ground = this.grid.isLow(R0, C0) && !this._elevated?.has(k);
     u.markDirty();
     u.hp = u.s.maxHp;
@@ -66,6 +73,7 @@ export class BattleDeploy {
     // The marked Leithania pursuers are continuous entities, not deployment-tile occupants. Their exact death-site
     // position may overlap a friend, a downed body, another pursuer, or a non-deployable road tile.
     if (!mobile) this._occ[k] = u;
+    if (u.kind === 'token' && u.def.raw?.suiteObstacle) this.grid.setObstacle(R0, C0, true, 'crate');
     this._refreshRange(u); // also rebuilds baseRangeKeys (initial range incl. permanent rangeExtend)
     if (!u.skill) this._setupUnit(u);
     u.skill.reset(restoreLater ? null : cs);
@@ -73,7 +81,6 @@ export class BattleDeploy {
     // "自动操作具有3s冷却，在完成一次操作或作战开始时部署的单位将进入冷却" (PRTS 卫戍协议/帮助; skills.js)
     if (initial) sk.opReadyAt = this.time + this.flags.startOpCooldown;
     // keepSp (突袭 "保留技力"): the SP / charges before the jump — not for a skill that costs no SP (spCost 0, the
-    if (u.kind === 'token' && u.def.raw?.suiteObstacle) this.grid.setObstacle(R0, C0, true, 'crate');
     // deploy-timed skills), which reset() just re-armed as at every deployment: the retreat ended it, so its snapshot
     // holds 0 charges, and writing that back took the charge 伊内丝 S3's deploy hook casts with (community report:
     // 伊内丝激活突袭瞬移以后3技能被吞; those with activateOnDeploy run already, skipped by `!sk.active`)
@@ -82,17 +89,17 @@ export class BattleDeploy {
       sk.sp = Math.max(0, Math.min(sk.spCost, fin(keepSp.sp, 0)));
       if (sk.charges >= sk.maxCharges) sk.sp = sk.spCost;
     }
+    if (u.kind === 'token' && u.def.raw?.suiteEffect === 'vehicle') installVehicle(this, u);
     if (first) this._ev(['spawn', unitInfo(u)]);
     this._ev(['deploy', u.id]);
+    if (u.kind === 'token' && u.def.raw?.suiteEffect) installBuildingEffect(this, u);
     if (this._hooks.deploy) this.emit('deploy', { unit: u, initial });
     // Explicit carry outside the 联防 opening follows this one deployment. The opening itself restores at the end
     // of Battle.start, so deployment/battle-start gifts do not come on top of it; later redeploys keep their gifts.
     if (!restoreLater && cs && Number.isFinite(cs.sp) && u.alive && u.skill) u.skill.setSpTotal(cs.sp);
     return true;
-    if (u.kind === 'token' && u.def.raw?.suiteEffect === 'vehicle') installVehicle(this, u);
   }
 
-    if (u.kind === 'token' && u.def.raw?.suiteEffect) installBuildingEffect(this, u);
   /** Mark `unit` dead (hp reached 0). Fires `kill` then `death`. */
   kill(unit, killer = null) {
     if (!unit || !unit.alive) return;
@@ -153,6 +160,7 @@ export class BattleDeploy {
       } else {
         unit.removed = true;
       }
+      if (unit.kind === 'token' && unit.def.raw?.suiteObstacle) this.grid.setObstacle(unit.tileR, unit.tileC, false, 'crate');
       if (unit.kind === 'device' && unit.obstacle) this.grid.setObstacle(unit.tileR, unit.tileC, false, unit.obstacleKind);
     } else {
       unit.removed = true;
@@ -160,7 +168,6 @@ export class BattleDeploy {
       this._enemiesDirty = true;
       if (reason === 'killed') {
         const pp = this._pp(unit.ownerId);
-      if (unit.kind === 'token' && unit.def.raw?.suiteObstacle) this.grid.setObstacle(unit.tileR, unit.tileC, false, 'crate');
         if (unit.counted) {
           this.killed++;
           if (pp) pp.killed++;
@@ -227,7 +234,7 @@ export class BattleDeploy {
     }
     const k = at ? at[0] * COLS + at[1] : unit.homeR * COLS + unit.homeC;
     const occ = this._occ[k];
-    if (occ && occ.alive && occ !== unit) return false;
+    if (occ && occ.alive && occ !== unit && !givesWay(occ, unit)) return false;
     if (at && this.downOn(at[0], at[1], unit)) return false;
     const ps = this.getPlayer(unit.ownerId);
     const cost = unit.base.cost * unit.s.costMul;
@@ -259,7 +266,7 @@ export class BattleDeploy {
       if (!ps || ps.dp + 1e-9 < cost) continue;
       const [r, c] = this.restTile(u);
       const occ = this._occ[r * COLS + c];
-      if (occ && occ.alive && occ !== u) continue;
+      if (occ && occ.alive && occ !== u && !givesWay(occ, u)) continue;
       if (this.downOn(r, c, u)) continue;
       ps.dp = Math.max(0, ps.dp - cost);
       this._deploy(u, { initial: false, tile: r === u.homeR && c === u.homeC ? null : [r, c] });

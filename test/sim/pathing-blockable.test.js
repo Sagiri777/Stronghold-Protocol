@@ -11,6 +11,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Grid, bresenhamTiles, segmentTiles } from '../../server/sim/grid.js';
 import { getDefaultSource, hasGeneratedData, normalizeRoute } from '../../server/sim/simdata.js';
+import { groundRouteLegs } from '../../server/sim/battle/tiles.js';
 import { GEO } from '../../shared/constants.js';
 import { makeBattle, flatStage, chessRec, enemyRec } from '../helpers/battleHarness.js';
 
@@ -284,17 +285,10 @@ test('audit: every WALK leg of every wave template (normal / 联防 / boss / hid
     for (const raw of [...(w.routes || []), ...(w.extraRoutes || [])]) {
       const rt = normalizeRoute(raw);
       if (!rt || rt.motion !== 'WALK' || !rt.start || !rt.end) continue;
-      let from = rt.start;
-      const hop = (to) => {
+      for (const [from, to] of groundRouteLegs(rt)) {
         const k = `${w.kind}|${from}|${to}`;
         if (from.join() !== to.join() && !legs.has(k)) legs.set(k, { rect, from, to, id });
-        from = to;
-      };
-      for (const cp of rt.checkpoints) {
-        if (cp.type === 'MOVE') hop(cp.pos);
-        else if (cp.type === 'APPEAR') from = cp.pos;
       }
-      hop(rt.end);
     }
   }
   assert.ok(legs.size >= 30, `${legs.size} distinct legs`);
@@ -329,9 +323,9 @@ test('audit: every WALK leg of every wave template (normal / 联防 / boss / hid
     }
   }
   assert.ok(n > 200, `${n} legs audited (${extra} unavoidable non-blockable crossings)`);
-  // (16 with D5's official diagonals alone; 战场#08's 深水区 is non-blockable since player report #3 after 0.1.0, so on its
-  // boss field the two +2 detours around the arena floor cross the water as well and are no longer exceptions)
-  assert.equal(accepted.length, 14, `accepted boss-arena exceptions (update the count only after reviewing a new one):\n${accepted.join('\n')}`);
+  // Counting actual patrol returns adds Hidden Core's (5,9) → (3,9) on act1 m01. On act1 m04 its (2,17) → (2,3)
+  // return replaces the unreachable leg to (2,2). Both still satisfy the equal-length and deep-water checks above.
+  assert.equal(accepted.length, 15, `accepted boss-arena exceptions (update the count only after reviewing a new one):\n${accepted.join('\n')}`);
 });
 
 // ---------------------------------------------------------------------------------------------------------------

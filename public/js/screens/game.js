@@ -537,7 +537,7 @@ function MatchScreen() {
   const baseStage = gd.ready ? gd.stage(pub?.stageId) : null;
   const overrides = stageOverrides(priv, gd.effect);
   const overridesKey = JSON.stringify(overrides);
-  const ownStage = useMemo(() => effectiveStage(baseStage, overrides), [baseStage, overridesKey]);
+  const ownStage = useMemo(() => effectiveStage(baseStage, overrides, deployField), [baseStage, overridesKey, deployField]);
 
   // ---- field view wiring ---------------------------------------------------------------------------------
   const lastFieldRef = useRef(null);

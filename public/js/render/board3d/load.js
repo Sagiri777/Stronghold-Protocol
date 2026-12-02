@@ -172,6 +172,10 @@ export function loadBoardPack(assets) {
  *  loadScenePack returns null when that group has no scene+bin, and the board keeps the metal tiles. */
 export const sceneGroup = (stageId) => `scene/${stageId}`;
 export const SCENE_TEX_GROUP = 'scene/tex';
+const revisionSceneGroup = stageId => `scene/revision/${stageId}`;
+const REVISION = 'act3autochess@V3_1_1';
+export const sceneGroups = (stageId, versionId) => versionId === REVISION
+  ? [revisionSceneGroup(stageId), sceneGroup(stageId)] : [sceneGroup(stageId)];
 export const SCENE_VERSION = 1;
 /** Bytes per vertex of a scene chunk: position f32×3, uv f32×2, lightmap uv f32×2, normal i8×4, colour u8×4. */
 export const SCENE_VERTEX_BYTES = 36;
@@ -310,10 +314,10 @@ async function fetchBuffer(url) {
 const sceneCache = new Map();
 
 /** Does the local-art manifest list the official scene of `stageId`? (manifest only) */
-export async function sceneListed(assets, stageId) {
+export async function sceneListed(assets, stageId, versionId) {
   if (!stageId || !assets || typeof assets.local !== 'function' || typeof assets.localUrl !== 'function') return false;
   try { await assets.local(); } catch { return false; }
-  return !!assets.localUrl(sceneGroup(stageId), 'scene') && !!assets.localUrl(sceneGroup(stageId), 'bin');
+  return sceneGroups(stageId, versionId).some(g => assets.localUrl(g, 'scene') && assets.localUrl(g, 'bin'));
 }
 
 /**
@@ -323,13 +327,18 @@ export async function sceneListed(assets, stageId) {
  * gives null (→ the procedural board). scene.json `version` stays the mesh layout (SCENE_VERSION).
  * @returns {Promise<object|null>}
  */
-export function loadScenePack(assets, stageId) {
+export function loadScenePack(assets, stageId, versionId) {
   if (typeof stageId !== 'string' || !stageId) return Promise.resolve(null);
-  if (sceneCache.has(stageId)) return sceneCache.get(stageId);
+  const revision = versionId === REVISION;
+  const cacheKey = revision ? revisionSceneGroup(stageId) : stageId;
+  if (sceneCache.has(cacheKey)) return sceneCache.get(cacheKey);
   const pending = (async () => {
-    if (!(await sceneListed(assets, stageId)) || typeof assets.image !== 'function') return null;
+    if (!(await sceneListed(assets, stageId, versionId)) || typeof assets.image !== 'function') return null;
     const url = (g, n) => { const u = assets.localUrl(g, n); return typeof u === 'string' && u ? u : null; }; // as in loadBoardPack
-    const group = sceneGroup(stageId);
+    const next = revisionSceneGroup(stageId);
+    const updated = revision && url(next, 'scene') && url(next, 'bin');
+    const group = updated ? next : sceneGroup(stageId);
+    const textureUrl = n => (updated && url(revisionSceneGroup('tex'), n)) || url(SCENE_TEX_GROUP, n);
     const [doc, buf] = await Promise.all([fetchJson(url(group, 'scene')), fetchBuffer(url(group, 'bin'))]);
     if (!isObj(doc) || doc.version !== SCENE_VERSION || !buf) return null;
     const chunks = parseSceneChunks(doc, buf);
@@ -344,8 +353,8 @@ export function loadScenePack(assets, stageId) {
     const names = namesOf('map', 'emissionMap'), dataNames = namesOf('normalMap', 'glossMap');
     const pages = Math.max(0, Math.min(16, doc.lightmaps | 0));
     const [texList, dataList, lm, env] = await Promise.all([
-      Promise.all(names.map((n) => img(url(SCENE_TEX_GROUP, n)))),
-      Promise.all(dataNames.map((n) => img(url(SCENE_TEX_GROUP, n)))),
+      Promise.all(names.map((n) => img(textureUrl(n)))),
+      Promise.all(dataNames.map((n) => img(textureUrl(n)))),
       Promise.all(Array.from({ length: pages }, (_, i) => img(url(group, `lm${i}`)))),
       isObj(doc.env) ? img(url(group, 'env')) : null,
     ]);
@@ -354,10 +363,10 @@ export function loadScenePack(assets, stageId) {
     dataNames.forEach((n, i) => { if (dataList[i]) data[n] = dataList[i]; });
     return { key: `${url(group, 'scene')}#${doc.binBytes | 0}`, stage: stageId, doc, chunks, groups: sceneGroupRects(chunks), images: { tex, data, lm, env } };
   })().catch((err) => { console.warn('[board3d] scene load failed', err); return null; }).then((pack) => {
-    if (!pack && sceneCache.get(stageId) === pending) sceneCache.delete(stageId);
+    if (!pack && sceneCache.get(cacheKey) === pending) sceneCache.delete(cacheKey);
     return pack;
   });
-  sceneCache.set(stageId, pending);
+  sceneCache.set(cacheKey, pending);
   return pending;
 }
 

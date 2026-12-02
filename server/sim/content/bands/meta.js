@@ -259,6 +259,12 @@ K.first_buy_in_round_char_price_change = (ps) => ({
   },
 });
 
+K.suite_equip_buy_discount = ([p]) => ({
+  onPrice(ctx, ev) {
+    if (ev.kind === 'item') ctx.modifyPrice(-p.count);
+  },
+});
+
 K.band_cost_coin_reach_cnt_gain_chess_from_pool = (ps) => ({
   onSpend(ctx, ev) {
     const p = ps[0];

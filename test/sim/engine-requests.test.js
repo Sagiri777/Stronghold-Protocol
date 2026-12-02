@@ -469,6 +469,27 @@ test('findTacticalPoint: a free walkable tile of the initial range on an enemy g
   checkInvariants(h.b);
 });
 
+test('groundPathTiles includes the patrol return and omits the unreachable exit', () => {
+  const h = makeBattle({ routes: [{
+    start: [9, 3], end: [12, 10],
+    checkpoints: [['PATROL_MOVE', 9, 6], ['PATROL_MOVE', 9, 9], ['PATROL_MOVE', 12, 9], ['MOVE', 12, 10]],
+  }] });
+  const path = h.b.groundPathTiles();
+  for (const [r, c] of [[9, 3], [9, 8], [11, 9], [11, 8], [10, 7]]) {
+    assert.ok(path.has(K(r, c)), `patrol crosses (${r},${c})`);
+  }
+  assert.ok(!path.has(K(12, 10)), 'the patrol never walks to the exit');
+});
+
+test('groundPathTiles resumes walking at the portal exit without tracing the jump', () => {
+  const h = makeBattle({ routes: [{
+    start: [9, 3], end: [12, 10],
+    checkpoints: [[9, 4], ['DISAPPEAR'], ['WAIT', 0, 0, 3], ['APPEAR', 12, 7]],
+  }] });
+  const path = h.b.groundPathTiles();
+  assert.deepEqual([...path].sort((a, b) => a - b), [K(9, 3), K(9, 4), K(12, 7), K(12, 8), K(12, 9), K(12, 10)]);
+});
+
 // ---------------------------------------------------------------------------------------------------------------
 // 11) statusApplied `entered`, 12) layerGain `tile`
 

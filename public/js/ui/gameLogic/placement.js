@@ -76,10 +76,11 @@ const hasKeys = (o) => isObj(o) && Object.keys(o).length > 0;
 export function stageOverrides(priv, getEffect = () => null) {
   const deviceOverrides = {};
   const tileOverrides = {};
+  const suitePlatforms = Array.isArray(priv?.suitePlatforms) ? priv.suitePlatforms : [];
   if (isObj(priv?.deviceOverrides) || isObj(priv?.tileOverrides)) {
     for (const [k, v] of Object.entries(isObj(priv.deviceOverrides) ? priv.deviceOverrides : {})) deviceOverrides[k] = !!v;
     for (const [k, v] of Object.entries(isObj(priv.tileOverrides) ? priv.tileOverrides : {})) if (typeof v === 'string') tileOverrides[k] = v;
-    return { deviceOverrides, tileOverrides };
+    return { deviceOverrides, tileOverrides, ...(suitePlatforms.length ? { suitePlatforms } : {}) };
   }
   for (const e of Array.isArray(priv?.effects) ? priv.effects : []) {
     // picked 机变 cards: 'choice:<effectId>#<n>' (sim/content/choices.js refIdFor) or '<effectId>#<n>' (choices.js
@@ -92,7 +93,7 @@ export function stageOverrides(priv, getEffect = () => null) {
       for (const [alias, v] of Object.entries(b.bb)) if (alias.includes('#')) deviceOverrides[alias] = Number(v) !== 0;
     }
   }
-  return { deviceOverrides, tileOverrides };
+  return { deviceOverrides, tileOverrides, ...(suitePlatforms.length ? { suitePlatforms } : {}) };
 }
 
 /**
@@ -102,7 +103,7 @@ export function stageOverrides(priv, getEffect = () => null) {
  * @param {{ deviceOverrides?: Record<string, boolean>, tileOverrides?: Record<string, string>, field?: 'normal'|'bossL'|'bossR' }} [o]
  * @returns {Map<string, 'melee'|'ranged'>}
  */
-export function deployMap(stage, { deviceOverrides = {}, tileOverrides = {}, field = 'normal' } = {}) {
+export function deployMap(stage, { deviceOverrides = {}, tileOverrides = {}, suitePlatforms = [], field = 'normal' } = {}) {
   const F = GEO.FIELD;
   const inField = (r, c) => Number.isInteger(r) && Number.isInteger(c) && r >= F.r0 && r <= F.r1 && c >= F.c0 && c <= F.c1;
   const map = new Map();
@@ -144,6 +145,7 @@ export function deployMap(stage, { deviceOverrides = {}, tileOverrides = {}, fie
     if (v === 'melee' || v === 'ranged') map.set(tileKey(r, c), v);
     else if (v === 'none') map.delete(tileKey(r, c));
   }
+  for (const key of suitePlatforms) if (map.get(key) === 'melee') map.set(key, 'ranged');
   return map;
 }
 
@@ -154,13 +156,20 @@ export function deployMap(stage, { deviceOverrides = {}, tileOverrides = {}, fie
  * @param {any} stage stages.json record
  * @param {{ deviceOverrides?: Record<string, boolean>, tileOverrides?: Record<string, string> }} [overrides]
  */
-export function effectiveStage(stage, overrides = {}) {
+export function effectiveStage(stage, overrides = {}, field = 'normal') {
   const dev = isObj(overrides?.deviceOverrides) ? overrides.deviceOverrides : {};
   const tiles = isObj(overrides?.tileOverrides) ? overrides.tileOverrides : {};
-  if (!isObj(stage) || (!hasKeys(dev) && !hasKeys(tiles))) return stage;
+  const platforms = overrides.suitePlatforms || [];
+  if (!isObj(stage) || (!hasKeys(dev) && !hasKeys(tiles) && !platforms.length)) return stage;
   const devices = (Array.isArray(stage.devices) ? stage.devices : []).map((d) => (
     isObj(d) && d.alias != null && Object.hasOwn(dev, d.alias) ? { ...d, active: !!dev[d.alias] } : d));
-  const map = deployMap(stage, { deviceOverrides: dev, tileOverrides: tiles });
+  const original = deployMap(stage, { deviceOverrides: dev, tileOverrides: tiles, field });
+  for (const key of platforms) {
+    if (original.get(key) !== 'melee') continue;
+    const pos = fieldTile(field, ...key.split(',').map(Number));
+    devices.push({ key: 'suite_raised_platform', role: 'platform', active: true, pos });
+  }
+  const map = deployMap(stage, { deviceOverrides: dev, tileOverrides: tiles, suitePlatforms: platforms });
   const melee = [];
   const rangedOnly = [];
   for (const [k, cls] of map) {

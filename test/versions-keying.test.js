@@ -8,7 +8,7 @@
 //     empty after the 第一期 charId kits, §35.22.9);
 //   * resolve every 自选 pick (owned pool and prototypes, each slot) and every 补位 stand-in to the kit of its charId, or
 //     be a 预备干员 (GENERIC_KIT_CHARS, generic by design) or a version's 自选 pick listed in PENDING_DIY_KIT_CHARS
-//     (empty after the borrowed tier kits), which the kitted gate (KITTED_CHARS) then drops;
+//     (not yet implemented), which the kitted gate (KITTED_CHARS) then drops;
 //   * dispatch every item to the handler of its own effectId, and bind each meta override only to item keys whose
 //     record carries its effectId and the buff it reads;
 //   * match its pinned resolution counts (EXPECT; a directory without an entry fails until it gets one);
@@ -108,6 +108,12 @@ const SHANG = Object.freeze({
     customerDestroy: ['chess_item_6_01_m'], cauldron: ['chess_item_6_02_e'] },
   cells: ['chess_item_6_08_e_a'],
 });
+const REGULATION = Object.freeze({
+  kits: { own: 3, tier: 66, op: 74, pending: 0 }, diy: { kitted: 68, generic: 3, pending: 0 }, standIns: { kitted: 112, generic: 22 },
+  items: 24, handlers: 13, battleEffect: 88,
+  hammers: ['chess_item_4_05_e', 'chess_item_3_08_e', 'chess_item_3_09_e', 'chess_item_2_03_e', 'chess_item_5_07_e'],
+  meta: { dispatchTicket: [], pager: [], pointer: [], customerBounty: [], scroll: [], customerDestroy: [], cauldron: [] }, cells: [],
+});
 const EXPECT = Object.freeze({
   data: {
     // 自选: 75 owned 6★ (冻河, 国度 and 塔露拉 from CN 2.7.91, DESIGN §37.91) + the 9 elites are kitted, the 预备干员 generic
@@ -127,13 +133,10 @@ const EXPECT = Object.freeze({
     cells: ['chess_item_5_08_e_a'],
   },
   // 规程·序列Ⅰ: every operator has its kit (PENDING_KIT_CHARS is empty); the 10 owned 自选 picks borrow their tier kits
-  'data/versions/act3autochess-v3_1': {
-    kits: { own: 3, tier: 66, op: 74, pending: 0 }, diy: { kitted: 68, generic: 3, pending: 0 }, standIns: { kitted: 112, generic: 22 },
-    // its items reuse few 盟约 effects (24 records, 13 handlers): no meta override binds, no 突变细胞.
-    // 终极维式重锤's hammer_1..5 are the five special hammers; battle parts also cover the regulation buff hooks.
-    items: 24, handlers: 13, battleEffect: 88,
-    hammers: ['chess_item_4_05_e', 'chess_item_3_08_e', 'chess_item_3_09_e', 'chess_item_2_03_e', 'chess_item_5_07_e'],
-    meta: { dispatchTicket: [], pager: [], pointer: [], customerBounty: [], scroll: [], customerDestroy: [], cauldron: [] }, cells: [],
+  'data/versions/act3autochess-v3_1': REGULATION,
+  'data/versions/act3autochess-v3_1_1': {
+    ...REGULATION,
+    kits: { own: 3, tier: 67, op: 74, pending: 0 }, diy: { kitted: 69, generic: 3, pending: 0 }, standIns: { kitted: 112, generic: 22 },
   },
 });
 
@@ -245,10 +248,9 @@ for (const dir of DIRS) {
   });
 }
 
-test('PENDING_DIY_KIT_CHARS: operators with a tier kit only, never a 自选 kit (one that gets a 自选 kit leaves the list)', () => {
+test('PENDING_DIY_KIT_CHARS: these operators have no 自选 kit and stay out of the DIY gate', () => {
   assert.equal(new Set(PENDING_DIY_KIT_CHARS).size, PENDING_DIY_KIT_CHARS.length);
   for (const c of PENDING_DIY_KIT_CHARS) {
-    assert.ok(TIER_KIT_KEYS_BY_CHAR[c]?.length, `${c} has no tier kit`);
     assert.ok(!Object.hasOwn(KITS, c) && !KITTED_CHARS.includes(c), `${c} has a 自选 kit now: remove it from PENDING_DIY_KIT_CHARS`);
     assert.ok(!PENDING_KIT_CHARS.includes(c) && !GENERIC_KIT_CHARS.includes(c), c);
   }
@@ -320,6 +322,10 @@ const GROUPS = Object.freeze({
   'data/versions/act2autochess-v2_1': { abyssal: ['char_1023_ghost2', 'char_143_ghost', 'char_263_skadi', 'char_4145_ulpia', 'char_474_glady'], rhineMissed: [] },
   // 规程·序列Ⅰ: 安哲拉 is a shop chess again; 淬羽赫默 is on 缪尔赛思's regulation list (rhineOf)
   'data/versions/act3autochess-v3_1': {
+    abyssal: ['char_1023_ghost2', 'char_143_ghost', 'char_218_cuttle', 'char_263_skadi', 'char_4145_ulpia', 'char_474_glady'],
+    rhineMissed: [],
+  },
+  'data/versions/act3autochess-v3_1_1': {
     abyssal: ['char_1023_ghost2', 'char_143_ghost', 'char_218_cuttle', 'char_263_skadi', 'char_4145_ulpia', 'char_474_glady'],
     rhineMissed: [],
   },

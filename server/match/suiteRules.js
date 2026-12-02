@@ -4,8 +4,6 @@ import { loadData } from '../data.js';
 const legacyBands = ['band_orchid', 'band_ermengard', 'band_kirara', 'band_paganini', 'band_humus',
   'band_yu', 'band_vodfox', 'band_makiri', 'band_chiave'];
 const legacyNames = new Set(legacyBands);
-const legacyRoster = new Set(['char_498_inside', 'char_279_excu', 'char_103_angel', 'char_4194_rmixer',
-  'char_213_mostma', 'char_1032_excu2', 'char_1041_angel2']);
 const balanceBonds = {
   yanShip: { base_atk: .33, atk_base: .33, atk_per_stack: .012, ex_atk_scale_base: .09 },
   siracusaShip: { base_attack_speed: 35, prob: p => p < .1 ? .06 : .4 },
@@ -13,7 +11,8 @@ const balanceBonds = {
   iberiaShip: { dot_atk_scale_base: .15, prob_base: .3, range_radius: 2 },
 };
 
-export const SUITE_RULES = Object.freeze(['legacy-bonds', 'legacy-strategies', 'strategy-balance', ...Object.keys(balanceBonds)]);
+export const SUITE_STRATEGY_RULES = Object.freeze(['legacy-bonds', 'legacy-strategies', 'strategy-balance']);
+export const SUITE_RULES = Object.freeze([...SUITE_STRATEGY_RULES, ...Object.keys(balanceBonds)]);
 
 let history;
 /** The hosted match's getData() already points at the room's current version. */
@@ -30,9 +29,19 @@ function changeValues(bb, values) {
 }
 
 function improveBand(b) {
+  if (b.bandId === 'band_price') {
+    const desc = '【内部货源】\n被动：装备购买价格始终减一。';
+    const suiteText = Object.fromEntries(Object.entries({
+      'zh-tw': '【內部貨源】\n被動：裝備購買價格始終減一。',
+      en: 'Passive: All equipment purchases cost 1 less.',
+      ja: 'パッシブ：装備の購入価格が常に1下がる。',
+      ko: '패시브: 장비 구매 가격이 항상 1 감소합니다.',
+    }).map(([locale, desc]) => [locale, { desc, descRaw: desc }]));
+    return { ...b, desc, descRaw: desc, suiteText, skills: [],
+      params: { count: 1 }, buffs: [{ key: 'suite_equip_buy_discount', bb: { count: 1 }, bbStr: {} }] };
+  }
   const rules = {
     band_yan2: [{}, { cost: 0 }, '「黑白相易」消耗 1 → 0。'],
-    band_price: [{ count: 2 }, {}, '下一件装备减价 1 → 2。'],
     band_amiya: [{ value_1: 2, value_2: 3, value_3: 4 }, {}, '激活盟约门槛 3/4/5 → 2/3/4。'],
     band_dance: [{}, { extraUses: 1 }, '每个等级每回合多 1 次指令。'],
     band_shield: [{}, { extraUses: 1 }, '每回合可标记 2 名不同干员。'],
@@ -73,24 +82,23 @@ export function suiteRulePatch(data, selected) {
   const put = (file, key, value) => ((patch[file] ||= {})[key] = value);
   const old = rules.has('legacy-bonds') || rules.has('legacy-strategies') ? historical() : null;
   const bands = data.bands || {};
-  const hasLaterano = !!data.bonds?.lateranoShip || rules.has('legacy-bonds');
+  const laterano = data.bonds?.lateranoShip ?? old?.bonds?.lateranoShip;
 
-  if (rules.has('legacy-bonds') && old?.bonds?.lateranoShip) {
+  if (rules.has('legacy-bonds') && laterano) {
     // The player opted into this bond, so it is exempt from the random core draw and mode bans.
-    const source = data.bonds?.lateranoShip ?? old.bonds.lateranoShip;
-    put('bonds', 'lateranoShip', { ...source, weight: 0 });
     for (const mode of Object.values(data.config?.modes || {})) {
       if (mode.inactiveBondIds?.includes('lateranoShip')) put('modes', mode.modeId,
         { ...mode, inactiveBondIds: mode.inactiveBondIds.filter(id => id !== 'lateranoShip') });
     }
     if (!data.bonds?.lateranoShip) {
+      const roster = new Set(laterano.visibleMembers.map(id => old.chess[id]?.charId));
       const existing = new Set(Object.values(data.chess || {}).filter(c => c.visible && !c.isDiy).map(c => c.charId));
-      for (const c of Object.values(data.chess || {})) if (c.nationId === 'laterano' && !c.isDiy) {
+      for (const c of Object.values(data.chess || {})) if (c.visible && !c.isDiy && roster.has(c.charId)) {
         put('chess', c.chessId, { ...c, bonds: [...new Set([...(c.bonds || []), 'lateranoShip'])] });
       }
       const idOf = id => id ? id.replace('chess_char_', 'chess_legacy_') : id;
       for (const c of Object.values(old.chess || {})) {
-        if (!c.visible || !legacyRoster.has(c.charId) || existing.has(c.charId)) continue;
+        if (!c.visible || c.isDiy || !roster.has(c.charId) || existing.has(c.charId)) continue;
         const chessId = idOf(c.chessId);
         const garrisonIds = (c.garrisonIds || []).flatMap(id => {
           const g = old.garrisons?.[id];
@@ -104,12 +112,17 @@ export function suiteRulePatch(data, selected) {
           bonds: c.bonds.filter(id => id === 'lateranoShip' || data.bonds?.[id]) });
       }
     }
+    // Older versions reuse chess ids. Publish the actual ids of this match's Laterano roster.
+    const members = Object.values({ ...data.chess, ...patch.chess })
+      .filter(c => !c.isDiy && !c.isGolden && c.bonds?.includes('lateranoShip'));
+    put('bonds', 'lateranoShip', { ...laterano, weight: 0, suiteRestored: true, members: members.map(c => c.chessId),
+      visibleMembers: members.filter(c => c.visible).map(c => c.chessId) });
   }
   if (rules.has('legacy-strategies') && old) {
     const names = new Set(Object.values(bands).map(b => b.name));
     for (const b of Object.values(old.bands || {})) {
       if (!legacyNames.has(b.bandId) || names.has(b.name) || bands[b.bandId] ||
-          b.bondIds?.some(id => id === 'lateranoShip' ? !hasLaterano : !data.bonds?.[id])) continue;
+          b.bondIds?.some(id => !patch.bonds?.[id] && !data.bonds?.[id])) continue;
       put('bands', b.bandId, { ...b, bandType: b.bondIds?.length ? 'BONDRELEVANT' : 'GENERAL', sortId: 100 + b.sortId });
       for (const { bbStr } of b.buffs || []) {
         const pool = bbStr?.pool;
@@ -117,7 +130,7 @@ export function suiteRulePatch(data, selected) {
       }
     }
   }
-  if (rules.has('strategy-balance')) for (const b of Object.values(bands)) {
+  if (rules.has('strategy-balance')) for (const b of Object.values({ ...bands, ...patch.bands })) {
     const improved = improveBand(b);
     if (improved) {
       put('bands', b.bandId, improved);

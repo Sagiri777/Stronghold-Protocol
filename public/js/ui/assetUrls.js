@@ -8,6 +8,9 @@
 
 import { localAsset } from '../data.js';
 
+import { ADMINISTRATOR, ADMIN_ICON_URL } from '../../../shared/suiteAdministrator.js';
+import { buildingIcon } from '../../../shared/suiteBuildingArt.js';
+
 const str = (v) => (typeof v === 'string' && v ? v : null);
 const obj = (v) => (v && typeof v === 'object' ? v : null);
 
@@ -142,6 +145,7 @@ export function bondIconUrl(m, bondId) {
 
 /** Band (strategy) icon. */
 export function bandIconUrl(m, bandId) {
+  if (bandId === ADMINISTRATOR) return ADMIN_ICON_URL;
   return bandId ? str(obj(obj(m)?.bands)?.[bandId]) : null;
 }
 
@@ -164,6 +168,8 @@ export function enemyIconUrl(m, enemyKey) {
 
 /** Token avatar: `tokens[id].skins[opts.skin]`, else the token's avatar, else its owner's (docs/SKINS.md). */
 export function tokenAvatarUrl(m, tokenId, opts) {
+  const icon = buildingIcon(tokenId);
+  if (icon) return icon;
   if (typeof tokenId !== 'string' || !tokenId) return null;
   const t = obj(obj(obj(m)?.tokens)?.[tokenId]);
   const skin = t && opts?.skin ? obj(obj(t.skins)?.[String(opts.skin)]) : null;
