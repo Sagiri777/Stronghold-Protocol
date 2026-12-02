@@ -268,6 +268,15 @@ export class PlayerPlacement {
     const occ = this.board.get(key) || null;
     // a summon dragged onto its own owner swaps with it: a range-bound one must be inside the owner's range from the
     // tile the owner takes (the summon's, with the owner's facing)
+    if (this.gd.token(piece.id)?.suiteEffect === 'platform') {
+      if (occ || this.deployMap().get(key) !== 'melee' || !this._legal(piece, r, c)) return fail(ERR.BAD_TILE);
+      if ((piece.count || 1) > 1) piece.count--;
+      else this._detach(loc);
+      (this.suitePlatforms ??= new Set()).add(key);
+      this.invalidateDeployMap();
+      this.recompute();
+      return OK;
+    }
     const ownerAfter = loc.area === 'board' && occ && occ !== piece && occ.uid === piece.ownerUid ? { key: loc.key, piece: occ, dir: pieceDir(occ) } : null;
     if (!this._legal(piece, r, c, ownerAfter)) return fail(ERR.BAD_TILE);
     if (occ === piece) return this._reorient(piece, dir);
@@ -290,7 +299,7 @@ export class PlayerPlacement {
     if (occ) return fail(ERR.BAD_TILE, 'occupied');
     // owner must be on the board for its summons to be deployable
     const owner = [...this.board.values()].find((p) => p.uid === piece.ownerUid);
-    if (!owner) return fail(ERR.BAD_TARGET, 'owner not deployed');
+    if (!owner && !this.gd.token(piece.id)?.suiteBuilding) return fail(ERR.BAD_TARGET, 'owner not deployed');
     if ((piece.count || 1) > 1) {
       piece.count -= 1;
       const one = this.newPiece('token', piece.id, { count: 1, ownerUid: piece.ownerUid, dir });

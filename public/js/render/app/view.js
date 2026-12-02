@@ -137,7 +137,7 @@ export function switchableBox({ board, pixi, spec }) {
     get spec() { return board()?.deviceSpec(spec) || spec; },
     update(cam, b) {
       const scene = board() || null;
-      if (!inner || owner !== scene || inner.destroyed) {
+      if (owner !== scene || inner?.destroyed) {
         drop();
         inner = scene ? scene.createDevice(spec) : pixi();
         owner = scene;

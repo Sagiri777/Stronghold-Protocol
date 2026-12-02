@@ -2,6 +2,8 @@
 import { paramsOf, openSkillChangeDraft, reconcileCommandChests } from './bandCommands.js';
 import { pieceBonds as bondsOfPiece } from './bondsMeta.js';
 
+import { ADMIN_REWARD, buildingPlan } from '../../shared/suiteAdministrator.js';
+
 const slotsOf = ps => ps.shop.slots.flatMap((s, i) => s?.kind === 'chess' && !s.sold ? [i] : []);
 const mark = (ps, data) => (ps.commandMarks ||= []).push({ id: ps.m.nextUid(), round: ps.m.round, ...data });
 const matches = (ps, id, bond) => ps.gd.chess(id)?.bonds?.includes(bond);
@@ -18,6 +20,7 @@ export function commandPlan(ps, skill, target, ctx) {
   for (const b of skill.buffs) {
     const p = paramsOf(b);
     switch (b.key) {
+      case ADMIN_REWARD: return buildingPlan(ps, ctx.rng);
       case 'skill_mark_char_inst_tag':
         return { apply: () => mark(ps, { uid: piece.uid, tag: p.tag }) };
       case 'skill_mark_pos_grow_use_cnt':

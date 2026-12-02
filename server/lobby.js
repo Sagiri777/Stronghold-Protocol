@@ -238,6 +238,7 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { DIFFICULTIES, ERR, MAX_SEATS, MAX_SPECTATORS, ROOM_CODE_LEN, modeIdFor } from '../shared/constants.js';
 import { checkLoadout, checkLoadoutOps, cultivationCharIds, checkNotOwned, checkDiyPicks, charPotentialChanges, checkSkinSelection, operatorCharIds } from '../shared/protocol.js';
 import { encode, isErrCode, sendRaw, sendSession } from './net.js';
+import { withAdministrator } from '../shared/suiteAdministrator.js';
 import { matchChatSnapshot, postMatchChat, startMatchChat } from './matchChat.js';
 import { SUITE_RULES, suiteRulePatch } from './match/suiteRules.js';
 import { getData as defaultGetData, lookup } from './data.js';
@@ -492,7 +493,8 @@ export class Room {
   toState(now = Date.now()) {
     return {
       t: 'room.state',
-      ...(this.suiteRules && !this.modded ? { suiteRules: this.suiteRules, suitePatch: this.suitePatch?.() } : {}),
+      ...(this.suiteRules && !this.modded ? { suiteRules: this.suiteRules,
+        suitePatch: this.suiteAdministrator ? withAdministrator(this.suitePatch?.() ?? {}) : this.suitePatch?.() } : {}),
       ...(this.aiTakeoverEnabled ? { aiTakeoverEnabled: true, aiTakeoverVotes: this.aiTakeoverVotes || [] } : {}),
       code: this.code,
       hostId: this.hostId,
@@ -1018,6 +1020,7 @@ export class Lobby {
     }
     if (cur) this.removeMember(cur, session.playerId);
     const room = new Room(code, mode, difficulty, this.now(), version);
+    room.suiteAdministrator = this.suiteAdministratorEnabled === true;
     if (this.suiteRulesEnabled) {
       room.suiteRules = [];
       room.suitePatch = () => room.suiteRules.length ? suiteRulePatch(this.dataFor(room), room.suiteRules) : undefined;
@@ -2131,6 +2134,7 @@ export class Lobby {
         // 「AI 队友最后选择」 (GitHub #338): fixed for the match
         aiPicksLast: room.mode !== 'solo' && room.aiPicksLast === true,
         seats,
+        ...(room.suiteAdministrator && !modded ? { suiteAdministrator: true } : {}),
         // the spectator seats (header): watched like eliminated players, never players
         spectators: room.spectators.map((s) => s.playerId),
         // the room's host: the current executor of a delegated bot layout rehearsal (DESIGN §14; setHost follows a

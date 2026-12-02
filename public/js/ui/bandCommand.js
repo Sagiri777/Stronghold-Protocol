@@ -6,6 +6,7 @@ import { actions } from './gameActions.js';
 import { toast } from './toasts.js';
 import { data, localAsset } from '../data.js';
 import { t } from '../../../shared/i18n.js';
+import { ADMIN_EFFECT } from '../../../shared/suiteAdministrator.js';
 import { GEO } from '../../../shared/constants.js';
 
 export function commandUnlock(c) {
@@ -30,7 +31,8 @@ export function commandStatus(c) {
 /** PRTS expands replacement text; [ASSUMED] the two rows without a replacement render an empty tag, as on PRTS. */
 export function commandText(c) {
   const band = Object.values(data.get('bands') || {}).find(b => b.skills?.some(s => s.effectId === c.effectId));
-  const raw = c.descRaw || c.desc || '';
+  const raw = (c.effectId === ADMIN_EFFECT || band?.suiteText ? band?.skills?.find(s => s.effectId === c.effectId)?.descRaw : null)
+    || c.descRaw || c.desc || '';
   const extra = raw.includes('{@tag}') ? (band?.descRaw || '').match(/(?:<@[^>]+>)?<在场6名不同[^>]*>[\s\S]*/)?.[0] || '' : '';
   // The unlock sentence already occurs in the skill row; the full strategy text supplies it for the locked row.
   const unlock = raw.includes('{@unlock}') && c.type === 'NONE' ? (band?.descRaw || '').split('\n').at(-1) : '';

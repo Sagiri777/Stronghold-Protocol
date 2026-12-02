@@ -477,6 +477,7 @@ export async function createFieldView(host, options = {}) {
   // battle devices (crates / turrets as sim units): the official crate mesh in the 3D scene, else a Pixi box
   ctx.createBox = (spec) => switchableBox({ board: () => board3d, pixi: () => tiles.createBox(), spec });
   const impostors = new ImpostorAtlas(app.renderer);
+  ctx.createBuildingBox = (spec) => switchableBox({ board: () => board3d, pixi: () => null, spec });
   setupCleanup.push(() => impostors.destroy());
   ctx.impostors = impostors;
   tiles.setView(bandFor('prep'), camRect(), fieldRows('prep'));

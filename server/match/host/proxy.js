@@ -62,6 +62,7 @@ export function wireOptions(opts) {
   // Rule switches ride with the content set. A room that declares none keeps today's worker payload.
   if (opts.rules && typeof opts.rules === 'object' && !Array.isArray(opts.rules)) out.rules = opts.rules;
   if (opts.suiteRules?.length) out.suiteRules = opts.suiteRules;
+  if (opts.suiteAdministrator) out.suiteAdministrator = true;
   return out;
 }
 

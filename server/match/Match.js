@@ -230,6 +230,7 @@ import { DataSource } from '../sim/simdata.js';
 import { createRng, deriveSeed } from '../sim/rng.js';
 import { GameData } from './gamedata.js';
 import { RealScheduler } from './scheduler.js';
+import { withAdministrator } from '../../shared/suiteAdministrator.js';
 import { SharedPool, SharedItemPool, drawDisabledBonds } from './pool.js';
 import { PlayerState } from './PlayerState.js';
 import { EffectDispatcher, getDefaultRegistry } from './effectsMeta.js';
@@ -311,6 +312,7 @@ export class Match {
     this.data = opts.data && typeof opts.data === 'object' ? opts.data : {};
     this.suitePatch = opts.suiteRules?.length ? suiteRulePatch(this.data, opts.suiteRules) : null;
     this.data = applySuitePatch(this.data, this.suitePatch);
+    if (opts.suiteAdministrator) this.data = withAdministrator(this.data);
     if (this.data.config?.version && !Object.hasOwn(this.data.config.modes || {}, this.modeId)) {
       throw new RangeError(`Match: mode ${this.modeId} is unavailable in ${this.data.config.version.id}`);
     }

@@ -81,6 +81,7 @@
 // screen rect for tooltips and overlays (view.pieceScreenRect). A dragged (lifted) item plate is drawn centred on its
 // ground point, i.e. on the pointer (render/app.js).
 
+import { buildingIcon, buildingModel } from '../../../shared/suiteBuildingArt.js';
 import { progressLabel } from '../itemProgress.js';
 import { MoteRing } from './motes.js';
 import { UF, ANIM } from '../../../shared/constants.js';
@@ -679,6 +680,8 @@ export class UnitView {
     this.modelKY = this.isEnemy ? enemyModelScaleY(def) : 1;
     this.mirrorX = this.isEnemy && !!(def && def.mirrorX);
     this.isToken = info.kind === 'token';
+    this.buildingModel = this.isToken ? buildingModel(info.defId) : null;
+    this.buildingBox = this.buildingModel && ctx.createBuildingBox?.(this.buildingModel);
     this.golden = !!info.golden;
     this.tier = clamp(Number(info.tier) || 1, 1, 6);
     this.x = Number(info.x) || 0; this.y = Number(info.y) || 0; this.z = 0;
@@ -806,6 +809,7 @@ export class UnitView {
    *  own avatar; the retry path compares the URL, so a switch to another skin re-resolves the diamond (a view stays up
    *  only while its info does not change — render/app.js applyInfo). */
   _pictureUrl() {
+    if (this.buildingModel) return buildingIcon(this.info.defId);
     const a = this.ctx.assets;
     const o = this.info.skin ? { skin: this.info.skin } : undefined;
     return ICE_TOKENS.has(this.info.defId) ? null : a && (a.picture ? a.picture(this.info.avatar, o) || a.picture(this.info.defId, o) || a.picture(this.info.spine, o) : null) || null;
@@ -887,6 +891,7 @@ export class UnitView {
 
   /** @param {boolean} [retry] load again even after a remembered failure (assets.js acquire `{ retry }`) */
   _loadSpine(retry = false) {
+    if (this.buildingModel) return;
     const a = this.ctx.assets;
     if (!a || !a.spineEntry || !a.spine) return;
     const id = this.info.spine || this.info.defId;
@@ -1893,7 +1898,19 @@ export class UnitView {
     this.root.alpha = alpha;
     this.root.zIndex = unitDepthKey(cam, this.x, this.y, this.lift);
     // off-screen: nothing to animate or draw (bounds / hit-testing still follow `screen`)
-    if (this._cull(bx, by, s, dt)) return;
+    const off = this._cull(bx, by, s, dt);
+    if (this.buildingModel?.vehicle) {
+      const dx = this.x - (this.vehicleX ?? this.x), dy = this.y - (this.vehicleY ?? this.y);
+      if (Math.abs(dx) + Math.abs(dy) > .003) this.vehicleAngle = Math.atan2(dy, dx);
+      this.vehicleX = this.x;
+      this.vehicleY = this.y;
+    }
+    this.buildingBox?.update(cam, { x: this.x, y: this.y, z: this.z + this.lift, alpha: off ? 0 : alpha,
+      rot: this.buildingModel?.directional
+        ? Math.atan2((DIR_STEP[this.dir] || DIR_STEP.RIGHT)[1], (DIR_STEP[this.dir] || DIR_STEP.RIGHT)[0])
+        : this.vehicleAngle });
+    if (this.buildingModel) this.body.visible = !this.buildingBox?.inner;
+    if (off) return;
     const flip = this.modelFlip();
 
     // shadow (on a raised top it is drawn with that block row, else in the shadow layer under everything); an enemy
@@ -1997,7 +2014,7 @@ export class UnitView {
     // keep the original short-circuit: many views never build an actor (prep chips, diamonds, tests), so the model
     // only counts when a spine is actually shown
     const actor = spineShown ? this.actor : null;
-    const headTiles = this._headTiles = headTilesForUnit({
+    const headTiles = this._headTiles = this.buildingModel?.height ?? headTilesForUnit({
       isEnemy: this.isEnemy, isBoss: this.isBoss, spineShown,
       bounds: actor && actor.entry ? actor.entry.bounds : null,
       modelK: this.modelK, modelKY: this.modelKY,
@@ -2654,6 +2671,7 @@ export class UnitView {
     this.destroyed = true;
     if (this.moteRing) { this.moteRing.destroy(); this.moteRing = null; }
     this._dropActor();
+    this.buildingBox?.destroy();
     this.shadow.destroy();
     this.blockIcon.destroy();
     if (this.facingArrow) this.facingArrow.destroy();

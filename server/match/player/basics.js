@@ -266,6 +266,9 @@ export class PlayerBasics {
       this._legalityStale = true;
     }
     if (!this._deployMap) this._deployMap = this.m.deployMapFor(this, field);
+    if (this.suitePlatforms) for (const key of this.suitePlatforms) {
+      if (this._deployMap.get(key) === 'melee') this._deployMap.set(key, 'ranged');
+    }
     this._deployField = field;
     return this._deployMap;
   }

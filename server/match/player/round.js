@@ -6,7 +6,7 @@
 // Installed on PlayerState.prototype by server/match/PlayerState.js (a method container: never instantiated; `this` is
 // the player state).
 
-import { boardOrder, pieceDir } from '../board.js';
+import { boardOrder, parseKey, pieceDir } from '../board.js';
 import { equippedItemProgress } from '../itemProgress.js';
 import { syncCommand, commandBattleInput, keepsFunds } from '../bandCommands.js';
 import { computeBonds, bondSnapshot, activatedLayers, bondsWithGains } from '../bondsMeta.js';
@@ -168,6 +168,8 @@ export class PlayerRound {
         units.push(u);
       } else if (piece.kind === 'token') {
         const u = { uid: piece.uid, kind: 'token', tokenId: piece.id, row: r, col: c, dir: pieceDir(piece), ownerUid: piece.ownerUid };
+        const building = this.gd.token(piece.id);
+        if (building?.suiteBuilding) u.def = building;
         if (carry && carry.has(piece.uid)) u.carryState = carry.get(piece.uid); // 联防: { sp } (unite.js)
         units.push(u);
       }
@@ -186,6 +188,9 @@ export class PlayerRound {
       playerEffects: this.effects.filter((e) => e.battle !== false).map((e) => ({
         id: e.id, key: e.key ?? null, source: e.iconKind ?? null, params: e.params ?? null, counter: e.counter ?? null, data: e.data ?? null,
       })),
+      ...(this.suitePlatforms?.size ? {
+        suitePlatforms: [...this.suitePlatforms].filter(key => this.deployMap().get(key) === 'ranged').map(parseKey),
+      } : {}),
       deviceOverrides: { ...this.deviceOverrides },
     };
     // 规程 bench summons. Default tables have neither effect key, so the field is absent and the input stays as before.

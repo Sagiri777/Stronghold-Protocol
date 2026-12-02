@@ -674,6 +674,7 @@ export class BoardScene {
 
   /** A crate / device box driven by render/units.js DeviceView (see header). */
   createDevice(spec = { top: 'crateTop' }) {
+    if (spec.parts) return this.createSuiteBuilding(spec);
     const T = this.THREE;
     const self = this;
     const clientCrate = spec.top === 'crateTop' && this.clientCrateGeometry();
@@ -719,6 +720,51 @@ export class BoardScene {
   }
 
   /** Red leak flash on the objective box at (r, c). */
+  createSuiteBuilding(spec) {
+    const T = this.THREE;
+    const group = new T.Group();
+    const box = new T.BoxGeometry(1, 1, 1);
+    const materials = new Map();
+    for (const [x, y, z, w, d, h, color] of spec.parts) {
+      if (!materials.has(color)) materials.set(color, new T.MeshStandardMaterial({
+        color, roughness: .72, emissive: color === spec.signal ? color : 0, emissiveIntensity: .35,
+      }));
+      const mesh = new T.Mesh(box, materials.get(color));
+      mesh.scale.set(w, d, h);
+      mesh.position.set(x, y, z + h / 2);
+      mesh.castShadow = mesh.receiveShadow = true;
+      group.add(mesh);
+    }
+    this.dynamic.add(group);
+    let dead = false;
+    let lastAlpha;
+    const handle = {
+      get destroyed() { return dead; },
+      update(_cam, { x, y, z, alpha = 1, rot = 0 }) {
+        group.visible = alpha > .01;
+        group.position.set(x, y, z);
+        group.rotation.z = rot;
+        if (lastAlpha === alpha) return;
+        lastAlpha = alpha;
+        for (const mat of materials.values()) {
+          mat.opacity = alpha;
+          mat.transparent = alpha < .98;
+          mat.depthWrite = alpha >= .98;
+        }
+      },
+      destroy: () => {
+        if (dead) return;
+        dead = true;
+        this.dynamic.remove(group);
+        box.dispose();
+        for (const mat of materials.values()) mat.dispose();
+        this.devices.delete(handle);
+      },
+    };
+    this.devices.add(handle);
+    return handle;
+  }
+
   flashObjective(r, c) {
     this.flashes.push({ r, c, t: 0 });
     if (this.flashes.length > 8) this.flashes.shift();

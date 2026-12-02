@@ -3,7 +3,9 @@
 // automatic redeploys, leaks.
 // Installed on Battle.prototype by server/sim/Battle.js (a method container: never instantiated; `this` is the battle).
 
+import { installBuildingEffect } from '../../../shared/suiteAdministrator.js';
 import { COLS } from '../constants.js';
+import { installVehicle } from '../suiteVehicle.js';
 import { unitInfo } from '../snapshot.js';
 import { fin } from './util.js';
 
@@ -16,8 +18,9 @@ export class BattleDeploy {
   _deploy(u, { initial = false, carry = null, tile = null, keepSp = null, preBattleAggroSeq = null, mobilePosition = null } = {}) {
     if ((u.alive && u.deployed) || u._removing) return false;
     const R0 = tile ? tile[0] : u.homeR, C0 = tile ? tile[1] : u.homeC;
-    const mobile = u.kind === 'token' && u.mem?.lethaniaPursuit === true;
-    if (mobile && (!mobilePosition || !Number.isFinite(mobilePosition.x) || !Number.isFinite(mobilePosition.y))) {
+    const pursuer = u.kind === 'token' && u.mem?.lethaniaPursuit === true;
+    const mobile = pursuer || (u.kind === 'token' && u.def.raw?.suiteEffect === 'vehicle');
+    if (pursuer && (!mobilePosition || !Number.isFinite(mobilePosition.x) || !Number.isFinite(mobilePosition.y))) {
       this.log(`mobile token ${u} needs an explicit position; not deployed`);
       return false;
     }
@@ -70,6 +73,7 @@ export class BattleDeploy {
     // "自动操作具有3s冷却，在完成一次操作或作战开始时部署的单位将进入冷却" (PRTS 卫戍协议/帮助; skills.js)
     if (initial) sk.opReadyAt = this.time + this.flags.startOpCooldown;
     // keepSp (突袭 "保留技力"): the SP / charges before the jump — not for a skill that costs no SP (spCost 0, the
+    if (u.kind === 'token' && u.def.raw?.suiteObstacle) this.grid.setObstacle(R0, C0, true, 'crate');
     // deploy-timed skills), which reset() just re-armed as at every deployment: the retreat ended it, so its snapshot
     // holds 0 charges, and writing that back took the charge 伊内丝 S3's deploy hook casts with (community report:
     // 伊内丝激活突袭瞬移以后3技能被吞; those with activateOnDeploy run already, skipped by `!sk.active`)
@@ -85,8 +89,10 @@ export class BattleDeploy {
     // of Battle.start, so deployment/battle-start gifts do not come on top of it; later redeploys keep their gifts.
     if (!restoreLater && cs && Number.isFinite(cs.sp) && u.alive && u.skill) u.skill.setSpTotal(cs.sp);
     return true;
+    if (u.kind === 'token' && u.def.raw?.suiteEffect === 'vehicle') installVehicle(this, u);
   }
 
+    if (u.kind === 'token' && u.def.raw?.suiteEffect) installBuildingEffect(this, u);
   /** Mark `unit` dead (hp reached 0). Fires `kill` then `death`. */
   kill(unit, killer = null) {
     if (!unit || !unit.alive) return;
@@ -154,6 +160,7 @@ export class BattleDeploy {
       this._enemiesDirty = true;
       if (reason === 'killed') {
         const pp = this._pp(unit.ownerId);
+      if (unit.kind === 'token' && unit.def.raw?.suiteObstacle) this.grid.setObstacle(unit.tileR, unit.tileC, false, 'crate');
         if (unit.counted) {
           this.killed++;
           if (pp) pp.killed++;
